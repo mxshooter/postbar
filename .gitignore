@@ -1,0 +1,8 @@
+.build/
+dist/
+.swiftpm/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+Config/oauth-client.json
+Config/oauth-client.env

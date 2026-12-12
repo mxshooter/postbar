@@ -1,0 +1,209 @@
+import XCTest
+@testable import PostbarKit
+
+final class PKCETests: XCTestCase {
+    func testRFC7636Vector() {
+        let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+        XCTAssertEqual(PKCE.challenge(for: verifier), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        XCTAssertTrue(PKCE.isValidVerifier(verifier))
+    }
+
+    func testGeneratedVerifierIsValid() {
+        let verifier = PKCE.randomURLSafe()
+        XCTAssertTrue(PKCE.isValidVerifier(verifier))
+        XCTAssertEqual(PKCE.challenge(for: verifier).count, 43)
+    }
+}
+
+final class OAuthModelTests: XCTestCase {
+    func testParsesDesktopClientJSON() throws {
+        let json = """
+        {
+          "installed": {
+            "client_id": "123456789012-abcdefghijklmnop.apps.googleusercontent.com",
+            "client_secret": "GOCSPX-example",
+            "redirect_uris": ["http://localhost"]
+          }
+        }
+        """
+        let config = try GoogleClientFile.parse(Data(json.utf8))
+        XCTAssertEqual(config.clientID, "123456789012-abcdefghijklmnop.apps.googleusercontent.com")
+        XCTAssertEqual(config.clientSecret, "GOCSPX-example")
+        XCTAssertTrue(config.isConfigured)
+    }
+
+    func testRejectsWebClientJSON() {
+        let json = """
+        {
+          "web": {
+            "client_id": "123456789012-abcdefghijklmnop.apps.googleusercontent.com",
+            "client_secret": "GOCSPX-example"
+          }
+        }
+        """
+        XCTAssertThrowsError(try GoogleClientFile.parse(Data(json.utf8)))
+    }
+
+    func testRejectsGarbage() {
+        XCTAssertThrowsError(try GoogleClientFile.parse(Data("not json".utf8)))
+    }
+
+    func testClientValidation() throws {
+        XCTAssertThrowsError(try OAuthClientConfig.validate(clientID: "nope", clientSecret: "x"))
+        XCTAssertThrowsError(try OAuthClientConfig.validate(
+            clientID: "123456789012-abcdefghijklmnop.apps.googleusercontent.com.evil.example",
+            clientSecret: "x"
+        ))
+        XCTAssertThrowsError(try OAuthClientConfig.validate(
+            clientID: "123456789012-abcdefghijklmnop.apps.googleusercontent.com",
+            clientSecret: " "
+        ))
+        let config = try OAuthClientConfig.validate(
+            clientID: "  123456789012-abcdefghijklmnop.apps.googleusercontent.com ",
+            clientSecret: " secret "
+        )
+        XCTAssertEqual(config.clientSecret, "secret")
+    }
+}
+
+final class WatchTests: XCTestCase {
+    private let labels = [
+        GmailLabel(id: "IMPORTANT", name: "IMPORTANT", type: "system"),
+        GmailLabel(id: "Label_github", name: "github", type: "user"),
+        GmailLabel(id: "Label_nested", name: "github/notifications", type: "user")
+    ]
+
+    func testImportantQuery() {
+        let watch = Watch(title: "Important", source: .label, value: "IMPORTANT")
+        XCTAssertEqual(watch.searchQuery(labels: labels), "is:important is:unread")
+    }
+
+    func testInboxQuery() {
+        let watch = Watch(title: "Inbox", source: .label, value: "INBOX")
+        XCTAssertEqual(watch.searchQuery(labels: labels), "in:inbox is:unread")
+    }
+
+    func testUserLabelQuery() {
+        let watch = Watch(title: "GitHub", source: .label, value: "Label_github")
+        XCTAssertEqual(watch.searchQuery(labels: labels), #"label:"github" is:unread"#)
+    }
+
+    func testQueryWatchIsUsedAsIs() {
+        let watch = Watch(title: "Starred", source: .query, value: "is:starred")
+        XCTAssertEqual(watch.searchQuery(labels: labels), "is:starred")
+    }
+
+    func testSubtitleUsesFriendlySystemName() {
+        let watch = Watch(title: "Important", source: .label, value: "IMPORTANT")
+        XCTAssertTrue(watch.subtitle(labels: labels).contains("Important"))
+    }
+}
+
+final class LinkTests: XCTestCase {
+    func testSearchURL() {
+        let url = GmailLinks.searchURL(email: "you@gmail.com", query: "is:unread label:github")
+        let text = url.absoluteString
+        XCTAssertTrue(text.hasPrefix("https://mail.google.com/mail/u/0/"))
+        XCTAssertTrue(text.contains("authuser=you@gmail.com"))
+        XCTAssertTrue(text.contains("search/"))
+    }
+
+    func testMessageURL() {
+        let url = GmailLinks.messageURL(email: nil, id: "abc123")
+        XCTAssertEqual(url.absoluteString, "https://mail.google.com/mail/u/0/#all/abc123")
+    }
+}
+
+final class MIMETests: XCTestCase {
+    func testBase64UTF8() {
+        XCTAssertEqual(MIMEHeader.decode("=?UTF-8?B?0J/RgNC40LLQtdGC?="), "Привет")
+    }
+
+    func testQEncodingWindows1251() {
+        XCTAssertEqual(MIMEHeader.decode("=?windows-1251?Q?=CF=F0=E8=E2=E5=F2?="), "Привет")
+    }
+
+    func testMixedPlainAndEncoded() {
+        let value = "Re: =?UTF-8?B?0J/RgNC40LLQtdGC?= =?UTF-8?B?0JzQuNGA?="
+        XCTAssertEqual(MIMEHeader.decode(value), "Re: ПриветМир")
+    }
+
+    func testSenderParsing() {
+        let (name, email) = MailMessage.parseSender("\"Анна Смирнова\" <anna@example.com>")
+        XCTAssertEqual(name, "Анна Смирнова")
+        XCTAssertEqual(email, "anna@example.com")
+    }
+
+    func testSenderWithoutName() {
+        let (name, email) = MailMessage.parseSender("github@example.com")
+        XCTAssertEqual(name, "")
+        XCTAssertEqual(email, "github@example.com")
+    }
+}
+
+final class FormatTests: XCTestCase {
+    func testCountFormat() {
+        XCTAssertEqual(CountFormat.card(nil), "—")
+        XCTAssertEqual(CountFormat.card(0), "0")
+        XCTAssertEqual(CountFormat.card(999), "999")
+        XCTAssertEqual(CountFormat.card(1_000), "999+")
+        XCTAssertEqual(CountFormat.menuBar(1_000), "999+")
+    }
+}
+
+final class LoopbackServerTests: XCTestCase {
+    func testReceivesAuthorizationCode() async throws {
+        let state = "test-state-123"
+        let server = try LoopbackServer(expectedState: state)
+        let port = try await server.start(timeout: 10)
+        defer { server.stop() }
+
+        let url = URL(string: "http://127.0.0.1:\(port)/?code=abc&state=\(state)")!
+        let (data, response) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertFalse(data.isEmpty)
+
+        let query = try await server.waitForCallback()
+        XCTAssertEqual(query["code"], "abc")
+        XCTAssertEqual(query["state"], state)
+    }
+
+    func testRejectsWrongState() async throws {
+        let server = try LoopbackServer(expectedState: "expected")
+        let port = try await server.start(timeout: 10)
+        defer { server.stop() }
+
+        let url = URL(string: "http://127.0.0.1:\(port)/?code=abc&state=wrong")!
+        _ = try? await URLSession.shared.data(from: url)
+
+        do {
+            _ = try await server.waitForCallback()
+            XCTFail("Expected state mismatch")
+        } catch {
+            XCTAssertTrue(error is OAuthError)
+        }
+    }
+}
+
+final class SettingsTests: XCTestCase {
+    @MainActor
+    func testSeedsImportantAndGitHubOnce() {
+        let suiteName = "postbar.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(store: defaults, preview: true)
+        let labels = [
+            GmailLabel(id: "IMPORTANT", name: "IMPORTANT", type: "system"),
+            GmailLabel(id: "Label_github", name: "github", type: "user")
+        ]
+
+        settings.seedDefaultWatches(labels: labels)
+        XCTAssertEqual(settings.watches.map(\.value), ["IMPORTANT", "Label_github"])
+        XCTAssertTrue(settings.watches.allSatisfy { $0.inMenuBar && $0.inPanel })
+
+        settings.watches = []
+        settings.seedDefaultWatches(labels: labels)
+        XCTAssertTrue(settings.watches.isEmpty)
+    }
+}
