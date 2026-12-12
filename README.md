@@ -66,7 +66,7 @@ More details: [SECURITY.md](SECURITY.md).
 
 ### Download
 
-The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.0-macos-arm64.zip`).
+The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.1-macos-arm64.zip`).
 
 The published build is **ad-hoc signed and not notarized**. If macOS blocks the first launch, right-click `Postbar.app` in Finder and choose **Open**, or allow it in **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper globally.
 

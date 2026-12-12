@@ -62,7 +62,7 @@ Postbar никогда не видит пароль Google. Вход прохо�
 
 ### Скачать
 
-В [последнем релизе](https://github.com/mxshooter/postbar/releases/latest) лежит сборка для Apple Silicon и macOS 14+ (`Postbar-1.1.0-macos-arm64.zip`).
+В [последнем релизе](https://github.com/mxshooter/postbar/releases/latest) лежит сборка для Apple Silicon и macOS 14+ (`Postbar-1.1.1-macos-arm64.zip`).
 
 Опубликованная сборка **подписана ad-hoc и не нотаризована**. Если macOS блокирует первый запуск, щёлкните `Postbar.app` в Finder правой кнопкой и выберите **«Открыть»**, либо разрешите запуск в **Системные настройки → Конфиденциальность и безопасность → Всё равно открыть**. Не отключайте Gatekeeper глобально.
 

@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Combine
 import SwiftUI
 
@@ -15,11 +16,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: GlobalHotKey?
     private var cancellables = Set<AnyCancellable>()
     private var wakeObserver: NSObjectProtocol?
+    private var controlVPasteMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if handleSnapshotArguments() { return }
 
         configureMainMenu()
+        installControlVPasteAlias()
         auth.load()
         _ = store
 
@@ -73,6 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer?.invalidate()
         if let wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+        }
+        if let controlVPasteMonitor {
+            NSEvent.removeMonitor(controlVPasteMonitor)
         }
     }
 
@@ -148,14 +154,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
+
+        let editItem = NSMenuItem(title: T("Edit", "Правка"), action: nil, keyEquivalent: "")
+        let editMenu = NSMenu(title: T("Edit", "Правка"))
+        editMenu.addItem(withTitle: T("Undo", "Отменить"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = NSMenuItem(
+            title: T("Redo", "Повторить"),
+            action: Selector(("redo:")),
+            keyEquivalent: "z"
+        )
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(redo)
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: T("Cut", "Вырезать"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: T("Copy", "Копировать"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: T("Paste", "Вставить"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: T("Select All", "Выбрать всё"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
         NSApp.mainMenu = mainMenu
+    }
+
+    private func installControlVPasteAlias() {
+        controlVPasteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let flags = event.modifierFlags
+            let isVKey = event.keyCode == UInt16(kVK_ANSI_V)
+                || event.charactersIgnoringModifiers?.lowercased() == "v"
+            guard flags.contains(.control),
+                  !flags.contains(.command),
+                  !flags.contains(.option),
+                  isVKey else {
+                return event
+            }
+            if NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil) {
+                return nil
+            }
+            return event
+        }
     }
 
     @objc private func openSettingsFromMenu() {
         showSettings()
     }
 
-    private func startTimer() {        timer?.invalidate()
+    private func startTimer() {
+        timer?.invalidate()
         let interval = settings.refreshInterval.seconds
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in

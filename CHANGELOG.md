@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2026-12-12
+
+- Fixed paste in the OAuth client fields: added the standard Edit menu with Cmd+X/C/V/A/Z and a Ctrl+V alias.
+- Text editing shortcuts now work in every text field, including client ID and client secret.
+
 ## 1.1.0 — 2026-12-12
 
 - Feeds replace the old counter model: add any number of feeds for Important, Inbox, Starred, All unread, Sent, Drafts, Spam, Trash, Gmail categories, user labels, or search queries.
