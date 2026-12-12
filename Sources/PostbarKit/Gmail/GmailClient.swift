@@ -26,6 +26,12 @@ struct GmailClient {
         return response.labels ?? []
     }
 
+    func label(id: String) async throws -> GmailLabel {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        let safeID = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
+        return try await decode(path: "labels/\(safeID)")
+    }
+
     func listMessages(query: String, maxResults: Int = 6, pageToken: String? = nil) async throws -> GmailMessageList {
         var items = [
             URLQueryItem(name: "q", value: query),

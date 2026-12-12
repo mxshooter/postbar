@@ -66,6 +66,25 @@ final class OAuthModelTests: XCTestCase {
     }
 }
 
+final class GmailLabelTests: XCTestCase {
+    func testDecodesUnreadCount() throws {
+        let json = """
+        {
+          "id": "Label_projects",
+          "name": "Projects",
+          "type": "user",
+          "messagesTotal": 42,
+          "messagesUnread": 7
+        }
+        """
+        let label = try JSONDecoder().decode(GmailLabel.self, from: Data(json.utf8))
+        XCTAssertEqual(label.id, "Label_projects")
+        XCTAssertEqual(label.name, "Projects")
+        XCTAssertEqual(label.messagesUnread, 7)
+        XCTAssertEqual(label.messagesTotal, 42)
+    }
+}
+
 final class WatchTests: XCTestCase {
     private let labels = [
         GmailLabel(id: "IMPORTANT", name: "IMPORTANT", type: "system"),

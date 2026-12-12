@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 — 2026-12-12
+
+- Fixed zero counters: Gmail's `labels.list` does not include `messagesUnread`; Postbar now fetches the exact count with `labels.get` for each watched list or label.
+- Feed titles auto-fill from the selected Gmail label and remain editable.
+- 26 unit tests.
+
 ## 1.1.1 — 2026-12-12
 
 - Fixed paste in the OAuth client fields: added the standard Edit menu with Cmd+X/C/V/A/Z and a Ctrl+V alias.

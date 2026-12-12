@@ -70,30 +70,18 @@ final class MailStore: ObservableObject {
             settings.seedDefaultWatches(labels: fetchedLabels)
 
             var results: [UUID: WatchCount] = [:]
+            var labelCounts: [String: WatchCount] = [:]
+
             for watch in settings.watches {
                 switch watch.source {
                 case .label:
-                    if let label = fetchedLabels.first(where: { $0.id == watch.value }) {
-                        results[watch.id] = WatchCount(value: label.messagesUnread ?? 0)
-                    } else if GmailSystemLabel.query(for: watch.value) != nil {
-                        do {
-                            let result = try await gmail.countMessages(
-                                query: watch.searchQuery(labels: fetchedLabels)
-                            )
-                            results[watch.id] = WatchCount(
-                                value: result.count,
-                                isApproximate: result.approximate
-                            )
-                        } catch {
-                            if case GmailError.unauthorized = error { throw error }
-                            results[watch.id] = WatchCount(value: nil, error: friendly(error))
-                        }
-                    } else {
-                        results[watch.id] = WatchCount(
-                            value: nil,
-                            error: T("Label not found in this account.", "Метка не найдена в этом аккаунте.")
-                        )
+                    if let cached = labelCounts[watch.value] {
+                        results[watch.id] = cached
+                        continue
                     }
+                    let count = try await resolveLabelCount(for: watch, labels: fetchedLabels)
+                    labelCounts[watch.value] = count
+                    results[watch.id] = count
                 case .query:
                     do {
                         let result = try await gmail.countMessages(query: watch.value)
@@ -116,6 +104,32 @@ final class MailStore: ObservableObject {
             }
         } catch {
             handleFailure(error)
+        }
+    }
+
+    private func resolveLabelCount(for watch: Watch, labels: [GmailLabel]) async throws -> WatchCount {
+        do {
+            let label = try await gmail.label(id: watch.value)
+            if let unread = label.messagesUnread {
+                return WatchCount(value: unread)
+            }
+            return try await queryCount(for: watch, labels: labels)
+        } catch {
+            if case GmailError.unauthorized = error { throw error }
+            if GmailSystemLabel.query(for: watch.value) != nil {
+                return try await queryCount(for: watch, labels: labels)
+            }
+            return WatchCount(value: nil, error: friendly(error))
+        }
+    }
+
+    private func queryCount(for watch: Watch, labels: [GmailLabel]) async throws -> WatchCount {
+        do {
+            let result = try await gmail.countMessages(query: watch.searchQuery(labels: labels))
+            return WatchCount(value: result.count, isApproximate: result.approximate)
+        } catch {
+            if case GmailError.unauthorized = error { throw error }
+            return WatchCount(value: nil, error: friendly(error))
         }
     }
 
@@ -169,26 +183,10 @@ final class MailStore: ObservableObject {
 
     func watchesChanged() {
         let ids = Set(settings.watches.map(\.id))
-        var results = counts.filter { ids.contains($0.key) }
-        var needsQuery = false
+        counts = counts.filter { ids.contains($0.key) }
 
-        for watch in settings.watches {
-            switch watch.source {
-            case .label:
-                if let label = labels.first(where: { $0.id == watch.value }) {
-                    results[watch.id] = WatchCount(value: label.messagesUnread ?? 0)
-                } else if GmailSystemLabel.query(for: watch.value) != nil {
-                    needsQuery = true
-                } else if results[watch.id] == nil {
-                    results[watch.id] = WatchCount(value: nil)
-                }
-            case .query:
-                if results[watch.id] == nil { needsQuery = true }
-            }
-        }
-
-        counts = results
-        if needsQuery, auth.isSignedIn {
+        let needsCounts = settings.watches.contains { counts[$0.id] == nil }
+        if needsCounts, auth.isSignedIn {
             Task { await refresh() }
         }
     }

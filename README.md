@@ -10,7 +10,7 @@ Postbar is a small native menu bar app that answers one question at a glance: *h
 
 The existing open-source options are good inspiration, but they either own the whole inbox experience or keep new-mail counts per account. Postbar is deliberately narrower:
 
-- **Exact feed counts, not estimates.** Gmail's label metadata already contains `messagesUnread` for every list and label. One `labels.list` call updates every list/label feed, with no mailbox scan and no message bodies fetched.
+- **Exact feed counts, not estimates.** Gmail returns an exact `messagesUnread` count for a label via `labels.get`. Postbar fetches it once per watched list or label, with no mailbox scan and no message bodies fetched.
 - **Any number of feeds.** Important and unread, Inbox, Starred, All unread, Sent, Drafts, Spam, Trash, Gmail categories, user labels, or a search query.
 - **Per-feed menu bar control.** Every feed lives in the panel; each feed has its own **Menu bar** checkbox. Check two and the menu bar shows two numbers; check none and it quietly shows the icon.
 - **Your own OAuth client.** No shared OAuth project, no bundled credentials, no server. You create a Desktop OAuth client in your own Google Cloud project and keep the secret in Keychain.
@@ -66,7 +66,7 @@ More details: [SECURITY.md](SECURITY.md).
 
 ### Download
 
-The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.1-macos-arm64.zip`).
+The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.2-macos-arm64.zip`).
 
 The published build is **ad-hoc signed and not notarized**. If macOS blocks the first launch, right-click `Postbar.app` in Finder and choose **Open**, or allow it in **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper globally.
 
@@ -109,7 +109,7 @@ The full walkthrough, including the “Google hasn't verified this app” screen
 
 ## How feeds work
 
-A **Gmail list or label feed** reads Gmail's own `messagesUnread` value for that list or label. For `IMPORTANT` that is exactly *Important and unread*; for `INBOX` it is unread inbox mail; for a label it is unread messages carrying that label, archived or not. This is exact and cheap: one `labels.list` request refreshes every list and label feed.
+A **Gmail list or label feed** reads Gmail's own `messagesUnread` value for that list or label. For `IMPORTANT` that is exactly *Important and unread*; for `INBOX` it is unread inbox mail; for a label it is unread messages carrying that label, archived or not. This is exact and cheap: one `labels.get` request per watched list or label refreshes its unread count, while the label list itself is fetched once for names.
 
 A **query feed** runs a Gmail search such as `is:unread from:example.com` and counts all matching messages. It is capped at 1,000 messages per refresh and marked with `≈` when the cap is reached. Add `is:unread` if you only want unread mail.
 
@@ -119,6 +119,8 @@ Manage feeds in **Settings → General → Feeds**:
 - choose an SF Symbol,
 - check **Menu bar** for each feed whose number should appear in the menu bar,
 - reorder with the arrows.
+
+The feed title is prefilled from the selected Gmail list or label, then stays editable.
 
 The first feed is marked **Default**; the list order also defines the order of numbers in the menu bar. Every feed remains in the panel even when its menu bar checkbox is off. The Gmail picker offers the standard Gmail lists plus your own labels; if Gmail does not expose a list as a label, Postbar falls back to a search-based count. Press refresh in the panel if a label is missing.
 
@@ -150,7 +152,7 @@ The code has no third-party dependencies. To add a new feed source, extend `Watc
 ## Development
 
 ```bash
-make test        # swift test (25 tests)
+make test        # swift test (26 tests)
 make app         # release app bundle in releases/
 make run         # build and open
 make snapshots   # render docs/screenshots from fixtures

@@ -218,7 +218,7 @@ struct SettingsView: View {
             SettingsSection(title: T("REFRESH", "ОБНОВЛЕНИЕ")) {
                 SettingsRow(
                     title: T("Check Gmail", "Проверять Gmail"),
-                    subtitle: T("Label feeds use one lightweight API call; query feeds count matches.", "Ленты меток — один лёгкий запрос к API; ленты запросов считают совпадения.")
+                    subtitle: T("Each label feed is one lightweight API call; query feeds count matches.", "Каждая лента метки — один лёгкий запрос к API; ленты запросов считают совпадения.")
                 ) {
                     Picker("", selection: $settings.refreshInterval) {
                         ForEach(RefreshInterval.allCases) { interval in
@@ -766,7 +766,7 @@ struct AddWatchSheet: View {
                         .pickerStyle(.menu)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .onChange(of: selectedLabelID) { _, newValue in
-                            if let label = selectableLabels.first(where: { $0.id == newValue }), title.isEmpty {
+                            if let label = selectableLabels.first(where: { $0.id == newValue }) {
                                 title = GmailSystemLabel.displayName(for: label.id) ?? label.name
                             }
                         }
@@ -844,10 +844,12 @@ struct AddWatchSheet: View {
             let preferred = selectableLabels.first { $0.id == "IMPORTANT" } ?? selectableLabels.first
             if let preferred {
                 selectedLabelID = preferred.id
-                if title.isEmpty {
-                    title = GmailSystemLabel.displayName(for: preferred.id) ?? preferred.name
-                }
+                title = GmailSystemLabel.displayName(for: preferred.id) ?? preferred.name
             }
+        }
+        .onChange(of: source) { _, newValue in
+            guard newValue == .label, let label = selectedLabel else { return }
+            title = GmailSystemLabel.displayName(for: label.id) ?? label.name
         }
     }
 
