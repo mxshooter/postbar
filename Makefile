@@ -4,7 +4,7 @@ app:
 	./scripts/build-app.sh
 
 run: app
-	open dist/Postbar.app
+	open releases/Postbar.app
 
 test:
 	swift test
@@ -16,4 +16,4 @@ icon:
 	swift scripts/make-icon.swift Resources/AppIcon.icns
 
 clean:
-	rm -rf .build dist
+	rm -rf .build releases/Postbar.app

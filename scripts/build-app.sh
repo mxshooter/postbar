@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIGURATION="${CONFIGURATION:-release}"
 APP_NAME="Postbar"
-DIST="$ROOT/dist"
-APP="$DIST/$APP_NAME.app"
+RELEASES="$ROOT/releases"
+APP="$RELEASES/$APP_NAME.app"
 
 cd "$ROOT"
 echo "Building $APP_NAME ($CONFIGURATION)…"

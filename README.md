@@ -70,10 +70,10 @@ Requirements: **macOS 14+**, **Xcode 16+** (Swift 6).
 git clone https://github.com/mxshooter/postbar.git
 cd postbar
 ./scripts/build-app.sh
-open dist/Postbar.app
+open releases/Postbar.app
 ```
 
-Move `Postbar.app` to `/Applications` if you want it to stay put and to use **Launch at login**.
+Move `releases/Postbar.app` to `/Applications` if you want it to stay put and to use **Launch at login**.
 
 The build is ad-hoc signed by default. If macOS asks for Keychain access again after a rebuild, that is the changed code signature; use a stable local signing identity (for example, Xcode's *Sign to Run Locally* or your Developer ID) via `POSTBAR_SIGNING_IDENTITY`:
 
@@ -81,7 +81,7 @@ The build is ad-hoc signed by default. If macOS asks for Keychain access again a
 POSTBAR_SIGNING_IDENTITY="Apple Development: Your Name (TEAMID)" ./scripts/build-app.sh
 ```
 
-Postbar is distributed as source. There are no release binaries yet and no auto-updater.
+Postbar is distributed as source. The local build lands in `releases/Postbar.app`; the folder is kept in the repository, while the built app is ignored by git. There are no published binaries yet and no auto-updater.
 
 ## Google OAuth setup
 
@@ -141,7 +141,7 @@ The code has no third-party dependencies. To add a new feed source, extend `Watc
 
 ```bash
 make test        # swift test (25 tests)
-make app         # release app bundle in dist/
+make app         # release app bundle in releases/
 make run         # build and open
 make snapshots   # render docs/screenshots from fixtures
 make icon        # regenerate Resources/AppIcon.icns

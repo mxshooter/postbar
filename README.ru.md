@@ -66,16 +66,16 @@ Postbar никогда не видит пароль Google. Вход прохо�
 git clone https://github.com/mxshooter/postbar.git
 cd postbar
 ./scripts/build-app.sh
-open dist/Postbar.app
+open releases/Postbar.app
 ```
 
-Приложение подписано ad-hoc. Если после пересборки macOS снова спрашивает доступ к Keychain — это сменилась подпись. Для стабильной подписи передайте identity:
+Сборка кладётся в `releases/Postbar.app`; папка хранится в репозитории, а сам бандл игнорируется git. Приложение подписано ad-hoc. Если после пересборки macOS снова спрашивает доступ к Keychain — это сменилась подпись. Для стабильной подписи передайте identity:
 
 ```bash
 POSTBAR_SIGNING_IDENTITY="Apple Development: Ваше Имя (TEAMID)" ./scripts/build-app.sh
 ```
 
-Postbar распространяется исходным кодом; готовых бинарников и автообновления пока нет.
+Postbar распространяется исходным кодом; опубликованных бинарников и автообновления пока нет.
 
 ## Настройка Google OAuth
 
@@ -130,7 +130,7 @@ Tests/PostbarTests/               Крипто, парсинг, ссылки, lo
 
 ```bash
 make test        # swift test (25 тестов)
-make app         # release-сборка в dist/
+make app         # release-сборка в releases/
 make run         # собрать и открыть
 make snapshots   # перерисовать docs/screenshots
 make icon        # пересобрать Resources/AppIcon.icns
