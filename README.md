@@ -64,6 +64,16 @@ More details: [SECURITY.md](SECURITY.md).
 
 ## Install
 
+### Download
+
+The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.0-macos-arm64.zip`).
+
+The published build is **ad-hoc signed and not notarized**. If macOS blocks the first launch, right-click `Postbar.app` in Finder and choose **Open**, or allow it in **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper globally.
+
+You still need your own Google OAuth client; see [Google OAuth setup](#google-oauth-setup).
+
+### Build from source
+
 Requirements: **macOS 14+**, **Xcode 16+** (Swift 6).
 
 ```bash
@@ -81,7 +91,7 @@ The build is ad-hoc signed by default. If macOS asks for Keychain access again a
 POSTBAR_SIGNING_IDENTITY="Apple Development: Your Name (TEAMID)" ./scripts/build-app.sh
 ```
 
-Postbar is distributed as source. The local build lands in `releases/Postbar.app`; the folder is kept in the repository, while the built app is ignored by git. There are no published binaries yet and no auto-updater.
+Postbar is distributed as source and as occasional ad-hoc builds. The local build lands in `releases/Postbar.app`; the folder is kept in the repository, while the built app is ignored by git. There is no auto-updater.
 
 ## Google OAuth setup
 

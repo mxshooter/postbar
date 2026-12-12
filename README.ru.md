@@ -60,6 +60,16 @@ Postbar никогда не видит пароль Google. Вход прохо�
 
 ## Установка
 
+### Скачать
+
+В [последнем релизе](https://github.com/mxshooter/postbar/releases/latest) лежит сборка для Apple Silicon и macOS 14+ (`Postbar-1.1.0-macos-arm64.zip`).
+
+Опубликованная сборка **подписана ad-hoc и не нотаризована**. Если macOS блокирует первый запуск, щёлкните `Postbar.app` в Finder правой кнопкой и выберите **«Открыть»**, либо разрешите запуск в **Системные настройки → Конфиденциальность и безопасность → Всё равно открыть**. Не отключайте Gatekeeper глобально.
+
+Свой OAuth-клиент Google всё равно нужен; см. [Настройка Google OAuth](#настройка-google-oauth).
+
+### Собрать из исходников
+
 Нужны **macOS 14+** и **Xcode 16+** (Swift 6).
 
 ```bash
@@ -75,7 +85,7 @@ open releases/Postbar.app
 POSTBAR_SIGNING_IDENTITY="Apple Development: Ваше Имя (TEAMID)" ./scripts/build-app.sh
 ```
 
-Postbar распространяется исходным кодом; опубликованных бинарников и автообновления пока нет.
+Postbar распространяется исходным кодом и отдельными ad-hoc-сборками. Автообновления нет.
 
 ## Настройка Google OAuth
 

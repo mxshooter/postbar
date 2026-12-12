@@ -62,14 +62,14 @@ This keeps the app independent from a maintainer-owned OAuth project and makes t
 
 ## Build and distribution
 
-- Source builds are ad-hoc signed by default and are **not notarized**. There are no release binaries yet.
-- The project does not use an auto-updater. Users are responsible for pulling and rebuilding.
+- Source builds and published GitHub releases are **ad-hoc signed and not notarized**. Gatekeeper may block the first launch; use the per-app **Open Anyway** flow. Verify the SHA-256 published in the release notes if provided.
+- The project does not use an auto-updater. Users are responsible for checking releases or rebuilding.
 - CI runs `swift test` and a release app build on every push.
-- The only binary asset in the repository is the generated app icon (`Resources/AppIcon.icns`); it is reproducible with `make icon`.
+- The repository contains no prebuilt app bundle. Release assets are attached to GitHub Releases; the only binary asset in the repository is the generated app icon (`Resources/AppIcon.icns`), reproducible with `make icon`.
 
 ### App Sandbox
 
-The default build is **not sandboxed**. The OAuth callback requires a loopback listener, and the app is distributed as a local source build rather than through the App Store. A future signed distribution can enable App Sandbox with `com.apple.security.network.client` and `com.apple.security.network.server` entitlements; that is not enabled in v1 and should not be assumed.
+The default build is **not sandboxed**. The OAuth callback requires a loopback listener, and the app is distributed outside the App Store, either from source or as an ad-hoc GitHub release. A future signed distribution can enable App Sandbox with `com.apple.security.network.client` and `com.apple.security.network.server` entitlements; that is not enabled in v1 and should not be assumed.
 
 ## Threat model
 
