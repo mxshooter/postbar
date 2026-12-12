@@ -130,7 +130,7 @@ final class StatusItemController: NSObject {
         ]
         let nameAttributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 10.5, weight: .regular),
-            .foregroundColor: NSColor.secondaryLabelColor
+            .foregroundColor: NSColor.labelColor
         ]
         let separatorAttributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 9.5, weight: .regular),
@@ -141,12 +141,32 @@ final class StatusItemController: NSObject {
             if index > 0 {
                 title.append(NSAttributedString(string: "  ·  ", attributes: separatorAttributes))
             }
+            if settings.menuBarStyle != .countsOnly, let icon = feedIconAttachment(symbol: item.watch.symbol) {
+                title.append(icon)
+                title.append(NSAttributedString(string: " ", attributes: nameAttributes))
+            }
             if settings.menuBarShowsNames {
                 title.append(NSAttributedString(string: "\(item.watch.menuBarTitle) ", attributes: nameAttributes))
             }
             title.append(NSAttributedString(string: CountFormat.menuBar(item.value), attributes: countAttributes))
         }
         return title
+    }
+
+    private func feedIconAttachment(symbol: String) -> NSAttributedString? {
+        let base = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
+        let palette = NSImage.SymbolConfiguration(paletteColors: [NSColor.labelColor])
+        let config = base.applying(palette)
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+            ?? NSImage(systemSymbolName: "tag", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+        guard let image else { return nil }
+
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = CGRect(x: 0, y: -2, width: image.size.width, height: image.size.height)
+        return NSAttributedString(attachment: attachment)
     }
 
     private func tooltip(visible: [(watch: Watch, value: Int)]) -> String {

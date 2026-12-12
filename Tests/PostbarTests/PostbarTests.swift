@@ -150,6 +150,35 @@ final class LinkTests: XCTestCase {
         let url = GmailLinks.messageURL(email: nil, id: "abc123")
         XCTAssertEqual(url.absoluteString, "https://mail.google.com/mail/u/0/#all/abc123")
     }
+
+    func testUserLabelFeedOpensLabelView() {
+        let watch = Watch(
+            title: "github",
+            source: .label,
+            value: "Label_github",
+            labelName: "github"
+        )
+        let url = GmailLinks.feedURL(email: "me@example.com", watch: watch, labels: [])
+        XCTAssertTrue(url.absoluteString.contains("#label/github"))
+    }
+
+    func testImportantFeedOpensImportantView() {
+        let watch = Watch(title: "Important", source: .label, value: "IMPORTANT")
+        let url = GmailLinks.feedURL(email: nil, watch: watch, labels: [])
+        XCTAssertTrue(url.absoluteString.hasSuffix("#imp"))
+    }
+
+    func testInboxFeedOpensInboxView() {
+        let watch = Watch(title: "Inbox", source: .label, value: "INBOX")
+        let url = GmailLinks.feedURL(email: nil, watch: watch, labels: [])
+        XCTAssertTrue(url.absoluteString.hasSuffix("#inbox"))
+    }
+
+    func testQueryFeedUsesEncodedSearch() {
+        let watch = Watch(title: "Unread", source: .query, value: "is:unread label:github")
+        let url = GmailLinks.feedURL(email: nil, watch: watch, labels: [])
+        XCTAssertTrue(url.absoluteString.contains("#search/is%3Aunread%20label%3Agithub"))
+    }
 }
 
 final class MIMETests: XCTestCase {
@@ -184,8 +213,9 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(CountFormat.card(nil), "—")
         XCTAssertEqual(CountFormat.card(0), "0")
         XCTAssertEqual(CountFormat.card(999), "999")
-        XCTAssertEqual(CountFormat.card(1_000), "999+")
-        XCTAssertEqual(CountFormat.menuBar(1_000), "999+")
+        XCTAssertEqual(CountFormat.card(1_000), "1000")
+        XCTAssertEqual(CountFormat.card(12_345), "12345")
+        XCTAssertEqual(CountFormat.menuBar(1_000), "1000")
     }
 }
 

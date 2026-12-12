@@ -285,7 +285,7 @@ private struct WatchCard: View {
 
     var body: some View {
         Button {
-            open(GmailLinks.searchURL(email: email, query: watch.searchQuery(labels: labels)))
+            open(GmailLinks.feedURL(email: email, watch: watch, labels: labels))
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {

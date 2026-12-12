@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 — 2026-12-12
+
+- Feed clicks now open the matching Gmail view: labels open `#label/...`, Important opens `#imp`, Inbox opens `#inbox`, categories open `#category/...`, and queries use encoded search URLs.
+- Menu bar numbers show real values instead of capping at `999+`.
+- Each menu bar counter shows its feed icon, and feed names use the primary label color for contrast.
+- 30 unit tests.
+
 ## 1.1.2 — 2026-12-12
 
 - Fixed zero counters: Gmail's `labels.list` does not include `messagesUnread`; Postbar now fetches the exact count with `labels.get` for each watched list or label.
