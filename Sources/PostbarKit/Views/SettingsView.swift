@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general
@@ -34,6 +35,7 @@ struct SettingsView: View {
 
     @State private var tab: SettingsTab = .general
     @State private var showAddWatch = false
+    @State private var dragState = FeedDragState()
     @State private var launchAtLogin = false
     @State private var launchError: String?
     @State private var showSignOutConfirm = false
@@ -348,17 +350,19 @@ struct SettingsView: View {
                             count: store.counts[watch.id],
                             labels: store.labels,
                             isDefault: watch.id == settings.watches.first?.id,
+                            onDragStarted: { dragState.draggedID = watch.id },
                             onMoveUp: { settings.moveWatch(id: watch.id, by: -1) },
                             onMoveDown: { settings.moveWatch(id: watch.id, by: 1) },
                             onDelete: { settings.removeWatch(id: watch.id) }
                         )
-                        .dropDestination(for: String.self) { items, _ in
-                            guard let raw = items.first, let draggedID = UUID(uuidString: raw) else {
-                                return false
-                            }
-                            settings.moveWatch(id: draggedID, to: watch.id)
-                            return true
-                        }
+                        .onDrop(
+                            of: [UTType.text],
+                            delegate: FeedDropDelegate(
+                                targetID: watch.id,
+                                settings: settings,
+                                dragState: dragState
+                            )
+                        )
                         if watch.id != settings.watches.last?.id {
                             rowDivider
                         }
@@ -627,59 +631,67 @@ private struct FeedRow: View {
     let count: WatchCount?
     let labels: [GmailLabel]
     let isDefault: Bool
+    let onDragStarted: () -> Void
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(.tertiary)
-                .frame(width: 12, height: 22)
-                .contentShape(Rectangle())
-                .draggable(watch.id.uuidString)
-                .help(T("Drag to reorder", "Перетащите, чтобы изменить порядок"))
-
-            Image(systemName: watch.symbol)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 25, height: 25)
-                .background(Circle().fill(Color.primary.opacity(0.05)))
-
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
-                    Text(watch.title)
-                        .font(.system(size: 11, weight: .medium))
-                        .lineLimit(1)
-                    if isDefault {
-                        Text(T("Default", "Основная"))
-                            .font(.system(size: 7.5, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.primary.opacity(0.055)))
-                    }
-                    if let value = count?.value {
-                        Text("· \(value)")
-                            .font(.system(size: 9.5, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                Text(watch.subtitle(labels: labels))
-                    .font(.system(size: 9))
+        HStack(spacing: 8) {
+            HStack(spacing: 7) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                if let error = count?.error {
-                    Text(error)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.orange)
-                        .lineLimit(1)
-                }
-            }
+                    .frame(width: 12, height: 22)
+                    .help(T("Drag to reorder", "Перетащите, чтобы изменить порядок"))
 
-            Spacer(minLength: 4)
+                Image(systemName: watch.symbol)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 25, height: 25)
+                    .background(Circle().fill(Color.primary.opacity(0.05)))
+
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
+                        Text(watch.title)
+                            .font(.system(size: 11, weight: .medium))
+                            .lineLimit(1)
+                        if isDefault {
+                            Text(T("Default", "Основная"))
+                                .font(.system(size: 7.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(Capsule().fill(Color.primary.opacity(0.055)))
+                        }
+                        if let value = count?.value {
+                            Text("· \(value)")
+                                .font(.system(size: 9.5, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    Text(watch.subtitle(labels: labels))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                    if let error = count?.error {
+                        Text(error)
+                            .font(.system(size: 9))
+                            .foregroundStyle(.orange)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 4)
+            }
+            .contentShape(Rectangle())
+            .onDrag {
+                onDragStarted()
+                return NSItemProvider(object: watch.id.uuidString as NSString)
+            } preview: {
+                FeedDragPreview(watch: watch, count: count, labels: labels)
+            }
 
             Toggle(T("Menu bar", "В меню"), isOn: $watch.inMenuBar)
                 .toggleStyle(.checkbox)
@@ -710,6 +722,77 @@ private struct FeedRow: View {
         }
         .buttonStyle(.plain)
         .help(symbol == "trash" ? T("Remove", "Удалить") : T("Move", "Переместить"))
+    }
+}
+
+private final class FeedDragState {
+    var draggedID: UUID?
+}
+
+private struct FeedDropDelegate: DropDelegate {
+    let targetID: UUID
+    let settings: AppSettings
+    let dragState: FeedDragState
+
+    func validateDrop(info: DropInfo) -> Bool {
+        dragState.draggedID != nil
+    }
+
+    func dropEntered(info: DropInfo) {
+        guard let draggedID = dragState.draggedID, draggedID != targetID else { return }
+        settings.moveWatch(id: draggedID, to: targetID)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragState.draggedID = nil
+        return true
+    }
+}
+
+private struct FeedDragPreview: View {
+    let watch: Watch
+    let count: WatchCount?
+    let labels: [GmailLabel]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: watch.symbol)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 25, height: 25)
+                .background(Circle().fill(Color.primary.opacity(0.06)))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(watch.title)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+                Text(watch.subtitle(labels: labels))
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Text(CountFormat.card(count?.value))
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(width: 500, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color(nsColor: .windowBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.8)
+        )
+        .shadow(color: Color.black.opacity(0.18), radius: 8, y: 3)
     }
 }
 

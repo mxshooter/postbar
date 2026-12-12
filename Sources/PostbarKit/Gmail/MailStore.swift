@@ -27,6 +27,8 @@ final class MailStore: ObservableObject {
     private let settings: AppSettings
     private let labelsCacheKey = "postbar.cachedLabels"
     private var lastMessagesQuery: String?
+    private var messagesGeneration = 0
+    private var activeMessageLoads = 0
 
     private var gmail: GmailClient {
         GmailClient { [auth] force in
@@ -160,8 +162,10 @@ final class MailStore: ObservableObject {
     }
 
     func loadRecentMessages(force: Bool = false) async {
-        guard auth.isSignedIn, settings.showRecentMessages, !isRefreshingMessages else { return }
-        ensureSelectedFeed()
+        guard auth.isSignedIn, settings.showRecentMessages else { return }
+        if ensureSelectedFeed() {
+            resetMessagesForSelection()
+        }
         guard let feed = selectedWatch else {
             messages = []
             lastMessagesRefresh = Date()
@@ -169,17 +173,25 @@ final class MailStore: ObservableObject {
             return
         }
 
+        let generation = messagesGeneration
         let query = unreadQuery(for: feed)
         if !force, lastMessagesQuery == query,
            let lastMessagesRefresh, Date().timeIntervalSince(lastMessagesRefresh) < 45 {
             return
         }
 
+        activeMessageLoads += 1
         isRefreshingMessages = true
-        defer { isRefreshingMessages = false }
+        defer {
+            activeMessageLoads -= 1
+            if activeMessageLoads == 0 {
+                isRefreshingMessages = false
+            }
+        }
 
         do {
             let page = try await gmail.listMessages(query: query, maxResults: 6)
+            guard generation == messagesGeneration, selectedFeedID == feed.id else { return }
             let references = page.messages ?? []
             if references.isEmpty {
                 messages = []
@@ -194,6 +206,7 @@ final class MailStore: ObservableObject {
                     loaded.append(MailMessage.make(from: detail))
                 }
             }
+            guard generation == messagesGeneration, selectedFeedID == feed.id else { return }
             messages = loaded
             lastMessagesQuery = query
             lastMessagesRefresh = Date()
@@ -201,7 +214,7 @@ final class MailStore: ObservableObject {
             if case GmailError.unauthorized = error {
                 auth.sessionExpired()
                 clear()
-            } else {
+            } else if generation == messagesGeneration {
                 lastMessagesRefresh = Date()
             }
         }
@@ -210,7 +223,6 @@ final class MailStore: ObservableObject {
     func panelWillOpen() {
         Task {
             await refreshIfNeeded(minAge: 15)
-            ensureSelectedFeed()
             await loadRecentMessages(force: false)
         }
     }
@@ -237,6 +249,7 @@ final class MailStore: ObservableObject {
         counts = [:]
         labels = []
         messages = []
+        messagesGeneration += 1
         selectedFeedID = nil
         lastRefresh = nil
         lastMessagesRefresh = nil
@@ -249,6 +262,7 @@ final class MailStore: ObservableObject {
         self.labels = labels
         self.counts = counts
         self.messages = messages
+        messagesGeneration += 1
         selectedFeedID = settings.watches.first?.id
         if let first = settings.watches.first {
             lastMessagesQuery = unreadQuery(for: first)
@@ -267,6 +281,7 @@ final class MailStore: ObservableObject {
     }
 
     private func resetMessagesForSelection() {
+        messagesGeneration += 1
         messages = []
         lastMessagesRefresh = nil
         lastMessagesQuery = nil

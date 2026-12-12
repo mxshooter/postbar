@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5 — 2026-12-12
+
+- Fixed the recent unread list showing messages from the previous feed when switching to a feed with zero unread messages. Stale requests are now discarded by generation.
+- Feed drag-and-drop now previews the whole feed row and reorders live as it moves over other rows, instead of dragging the handle icon with a copy badge.
+- 31 unit tests.
+
 ## 1.1.4 — 2026-12-12
 
 - Added a **Show app icon** option; the status item falls back to a small dot when no other content is visible.
