@@ -66,7 +66,7 @@ More details: [SECURITY.md](SECURITY.md).
 
 ### Download
 
-The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.5-macos-arm64.zip`).
+The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.6-macos-arm64.zip`).
 
 The published build is **ad-hoc signed and not notarized**. If macOS blocks the first launch, right-click `Postbar.app` in Finder and choose **Open**, or allow it in **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper globally.
 
@@ -118,7 +118,7 @@ Manage feeds in **Settings → General → Feeds**:
 - add a feed and choose a Gmail list, a label, or a search query,
 - choose an SF Symbol,
 - check **Menu bar** for each feed whose number should appear in the menu bar,
-- reorder by dragging the whole feed row or with the arrows.
+- reorder by dragging the feed row or with the arrows; the row follows the pointer from the exact grab point.
 
 The feed title is prefilled from the selected Gmail list or label, then stays editable.
 

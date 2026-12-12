@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6 — 2026-12-12
+
+- Feed drag preview now keeps the exact point where the row was grabbed. The preview is sized to the row and mirrors its content, instead of using a fixed-width card that made the pointer appear about a quarter into it.
+- 31 unit tests.
+
 ## 1.1.5 — 2026-12-12
 
 - Fixed the recent unread list showing messages from the previous feed when switching to a feed with zero unread messages. Stale requests are now discarded by generation.

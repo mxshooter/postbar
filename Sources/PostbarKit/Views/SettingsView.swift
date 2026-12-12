@@ -636,6 +636,8 @@ private struct FeedRow: View {
     let onMoveDown: () -> Void
     let onDelete: () -> Void
 
+    @State private var contentWidth: CGFloat = 0
+
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 7) {
@@ -685,12 +687,24 @@ private struct FeedRow: View {
 
                 Spacer(minLength: 4)
             }
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(key: FeedRowWidthKey.self, value: proxy.size.width)
+                }
+            )
+            .onPreferenceChange(FeedRowWidthKey.self) { contentWidth = $0 }
             .contentShape(Rectangle())
             .onDrag {
                 onDragStarted()
                 return NSItemProvider(object: watch.id.uuidString as NSString)
             } preview: {
-                FeedDragPreview(watch: watch, count: count, labels: labels)
+                FeedDragPreview(
+                    watch: watch,
+                    count: count,
+                    labels: labels,
+                    isDefault: isDefault,
+                    width: contentWidth
+                )
             }
 
             Toggle(T("Menu bar", "В меню"), isOn: $watch.inMenuBar)
@@ -722,6 +736,14 @@ private struct FeedRow: View {
         }
         .buttonStyle(.plain)
         .help(symbol == "trash" ? T("Remove", "Удалить") : T("Move", "Переместить"))
+    }
+}
+
+private struct FeedRowWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 
@@ -757,9 +779,16 @@ private struct FeedDragPreview: View {
     let watch: Watch
     let count: WatchCount?
     let labels: [GmailLabel]
+    let isDefault: Bool
+    let width: CGFloat
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.tertiary)
+                .frame(width: 12, height: 22)
+
             Image(systemName: watch.symbol)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.secondary)
@@ -767,23 +796,42 @@ private struct FeedDragPreview: View {
                 .background(Circle().fill(Color.primary.opacity(0.06)))
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(watch.title)
-                    .font(.system(size: 11, weight: .medium))
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(watch.title)
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(1)
+                    if isDefault {
+                        Text(T("Default", "Основная"))
+                            .font(.system(size: 7.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Color.primary.opacity(0.055)))
+                    }
+                    if let value = count?.value {
+                        Text("· \(value)")
+                            .font(.system(size: 9.5, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.tertiary)
+                    }
+                }
                 Text(watch.subtitle(labels: labels))
                     .font(.system(size: 9))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                if let error = count?.error {
+                    Text(error)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                }
             }
-            Spacer(minLength: 8)
-            Text(CountFormat.card(count?.value))
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 4)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .frame(width: 500, alignment: .leading)
+        .frame(width: max(width + 20, 300), alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(Color(nsColor: .windowBackgroundColor))
