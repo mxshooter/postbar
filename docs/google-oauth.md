@@ -47,7 +47,7 @@ Do not create a **Web application** client: Postbar uses a loopback redirect on 
 2. Click **Import client JSON…** and choose the downloaded file, or paste the client ID and secret manually.
 3. Click **Sign in with Google**. Your browser opens Google's consent page.
 4. Google may show **“Google hasn't verified this app”**. This is expected for a personal OAuth client. Choose **Advanced → Continue** only if you created the client yourself.
-5. Return to Postbar. It reads your labels and adds the default counters.
+5. Return to Postbar. It reads your labels and adds the default feed.
 
 The client ID and secret are stored in the macOS Keychain. The secret is not committed to any repository.
 
@@ -74,8 +74,9 @@ The Testing-mode refresh token expired. Click **Reconnect** in Postbar. Publishi
 **Keychain asks for permission after every rebuild**  
 Ad-hoc signatures change when the binary changes. Use a stable signing identity (`POSTBAR_SIGNING_IDENTITY`) or a Developer ID certificate. This is a local code-signing issue, not a Google issue.
 
-**No labels or counters**  
-Open the panel once and press refresh. The label list is fetched from Gmail; if the account has no label named `github`, add a counter manually in **Settings → Counters**.
+**No labels or feeds**
+
+Open the panel once and press refresh. The label list is fetched from Gmail. Add or fix a feed in **Settings → General → Feeds**. Standard Gmail lists are always offered; a list Gmail does not expose as a label is counted with a search query.
 
 ## What Postbar stores
 

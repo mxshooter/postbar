@@ -50,7 +50,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Postbar")
                     .font(.system(size: 19, weight: .semibold))
-                Text(T("Gmail counts in your menu bar.", "Счётчики Gmail в строке меню."))
+                Text(T("Gmail feeds in your menu bar.", "Ленты Gmail в строке меню."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
             }
@@ -82,8 +82,8 @@ struct OnboardingView: View {
             SecurityBullet(
                 symbol: "eye.slash",
                 text: T(
-                    "Only gmail.readonly: label counts and message headers. No sending, deleting, or modifying.",
-                    "Только gmail.readonly: счётчики меток и заголовки писем. Без отправки, удаления и изменений."
+                    "Only gmail.readonly: feed counts and message headers. No sending, deleting, or modifying.",
+                    "Только gmail.readonly: счётчики лент и заголовки писем. Без отправки, удаления и изменений."
                 )
             )
             SecurityBullet(

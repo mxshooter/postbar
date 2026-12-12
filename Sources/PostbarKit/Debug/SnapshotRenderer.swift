@@ -39,22 +39,8 @@ enum SnapshotRenderer {
                 )
                 .environment(\.colorScheme, .light),
                 width: 720,
-                height: 540,
+                height: 600,
                 to: outputDirectory.appendingPathComponent("settings-general-\(language)-light.png")
-            )
-
-            render(
-                SettingsView(
-                    store: fixture.store,
-                    settings: fixture.settings,
-                    auth: fixture.auth,
-                    openOnboarding: {},
-                    initialTab: .watches
-                )
-                .environment(\.colorScheme, .light),
-                width: 720,
-                height: 540,
-                to: outputDirectory.appendingPathComponent("settings-watches-\(language)-light.png")
             )
 
             render(
@@ -67,8 +53,16 @@ enum SnapshotRenderer {
                 )
                 .environment(\.colorScheme, .light),
                 width: 720,
-                height: 540,
+                height: 600,
                 to: outputDirectory.appendingPathComponent("settings-account-\(language)-light.png")
+            )
+
+            render(
+                AddWatchSheet(store: fixture.store, settings: fixture.settings)
+                    .environment(\.colorScheme, .light),
+                width: 430,
+                height: 430,
+                to: outputDirectory.appendingPathComponent("new-feed-\(language)-light.png")
             )
 
             if language == "ru" {
@@ -79,12 +73,12 @@ enum SnapshotRenderer {
                         settings: fixture.settings,
                         auth: fixture.auth,
                         openOnboarding: {},
-                        initialTab: .watches
+                        initialTab: .general
                     )
                     .environment(\.colorScheme, .dark),
                     width: 720,
-                    height: 540,
-                    to: outputDirectory.appendingPathComponent("settings-watches-ru-dark.png")
+                    height: 600,
+                    to: outputDirectory.appendingPathComponent("settings-general-ru-dark.png")
                 )
             }
 

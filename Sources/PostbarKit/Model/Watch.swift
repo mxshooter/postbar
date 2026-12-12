@@ -15,7 +15,6 @@ struct Watch: Identifiable, Codable, Equatable {
     var labelName: String?
     var symbol: String
     var inMenuBar: Bool
-    var inPanel: Bool
 
     init(
         id: UUID = UUID(),
@@ -24,8 +23,7 @@ struct Watch: Identifiable, Codable, Equatable {
         value: String,
         labelName: String? = nil,
         symbol: String = "tag",
-        inMenuBar: Bool = true,
-        inPanel: Bool = true
+        inMenuBar: Bool = true
     ) {
         self.id = id
         self.title = title
@@ -34,11 +32,10 @@ struct Watch: Identifiable, Codable, Equatable {
         self.labelName = labelName
         self.symbol = symbol
         self.inMenuBar = inMenuBar
-        self.inPanel = inPanel
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, source, value, labelName, symbol, inMenuBar, inPanel
+        case id, title, source, value, labelName, symbol, inMenuBar
     }
 
     init(from decoder: Decoder) throws {
@@ -50,7 +47,6 @@ struct Watch: Identifiable, Codable, Equatable {
         labelName = try container.decodeIfPresent(String.self, forKey: .labelName)
         symbol = try container.decodeIfPresent(String.self, forKey: .symbol) ?? "tag"
         inMenuBar = try container.decodeIfPresent(Bool.self, forKey: .inMenuBar) ?? true
-        inPanel = try container.decodeIfPresent(Bool.self, forKey: .inPanel) ?? true
     }
 
     func label(in labels: [GmailLabel]) -> GmailLabel? {
@@ -84,10 +80,10 @@ struct Watch: Identifiable, Codable, Equatable {
     func subtitle(labels: [GmailLabel]) -> String {
         switch source {
         case .label:
-            let name = GmailSystemLabel.displayName(for: value)
-                ?? label(in: labels)?.name
-                ?? labelName
-                ?? value
+            if let systemName = GmailSystemLabel.displayName(for: value) {
+                return T("Gmail list · \(systemName)", "Список Gmail · \(systemName)")
+            }
+            let name = label(in: labels)?.name ?? labelName ?? value
             return T("Label · \(name)", "Метка · \(name)")
         case .query:
             return T("Query · \(value)", "Запрос · \(value)")
@@ -102,6 +98,22 @@ struct Watch: Identifiable, Codable, Equatable {
 }
 
 enum GmailSystemLabel {
+    static let selectableIDs = [
+        "INBOX",
+        "IMPORTANT",
+        "STARRED",
+        "UNREAD",
+        "SENT",
+        "DRAFT",
+        "SPAM",
+        "TRASH",
+        "CATEGORY_PERSONAL",
+        "CATEGORY_SOCIAL",
+        "CATEGORY_PROMOTIONS",
+        "CATEGORY_UPDATES",
+        "CATEGORY_FORUMS"
+    ]
+
     static func displayName(for id: String) -> String? {
         switch id {
         case "INBOX": return T("Inbox", "Входящие")
@@ -111,7 +123,12 @@ enum GmailSystemLabel {
         case "DRAFT": return T("Drafts", "Черновики")
         case "SPAM": return T("Spam", "Спам")
         case "TRASH": return T("Trash", "Корзина")
-        case "UNREAD": return T("Unread", "Непрочитанные")
+        case "UNREAD": return T("All unread", "Все непрочитанные")
+        case "CATEGORY_PERSONAL": return T("Personal", "Личное")
+        case "CATEGORY_SOCIAL": return T("Social", "Соцсети")
+        case "CATEGORY_PROMOTIONS": return T("Promotions", "Промоакции")
+        case "CATEGORY_UPDATES": return T("Updates", "Обновления")
+        case "CATEGORY_FORUMS": return T("Forums", "Форумы")
         default: return nil
         }
     }
@@ -135,13 +152,13 @@ enum GmailSystemLabel {
         }
     }
 
+    static func descriptor(for id: String) -> GmailLabel? {
+        guard let name = displayName(for: id) else { return nil }
+        return GmailLabel(id: id, name: name, type: "system")
+    }
+
     static func isSelectable(_ label: GmailLabel) -> Bool {
         if label.isUserLabel { return true }
-        switch label.id {
-        case "INBOX", "IMPORTANT", "STARRED":
-            return true
-        default:
-            return false
-        }
+        return selectableIDs.contains(label.id)
     }
 }

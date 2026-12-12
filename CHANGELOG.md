@@ -1,11 +1,19 @@
 # Changelog
 
+## 1.1.0 — 2026-12-12
+
+- Feeds replace the old counter model: add any number of feeds for Important, Inbox, Starred, All unread, Sent, Drafts, Spam, Trash, Gmail categories, user labels, or search queries.
+- Feed management now lives in **Settings → General**; the separate Counters tab is gone.
+- Each feed has its own **Menu bar** checkbox. Every feed stays in the panel, and the first feed is the default.
+- First launch creates one feed: Important (unread).
+- 25 unit tests, including system-list queries and feed seeding.
+
 ## 1.0.0 — 2026-12-12
 
 Initial release.
 
 - Native macOS menu bar app with configurable Gmail label and query counters.
-- Default counters: Important (unread) and the `github` label, when present.
+- Default counter: Important (unread).
 - Menu bar supports icon + counts, counts only, icon only, optional names, and zero hiding.
 - SwiftUI panel with counter cards and six latest unread headers.
 - OAuth 2.0 Authorization Code + PKCE with a loopback listener and Keychain storage.

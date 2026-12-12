@@ -83,7 +83,7 @@ struct PanelView: View {
     }
 
     private var panelWatches: [Watch] {
-        settings.watches.filter { $0.inPanel }
+        settings.watches
     }
 
     private var gridColumns: [GridItem] {
@@ -98,7 +98,7 @@ struct PanelView: View {
             if store.isRefreshing {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(T("Loading counters…", "Загружаю счётчики…"))
+                    Text(T("Loading feeds…", "Загружаю ленты…"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -109,11 +109,11 @@ struct PanelView: View {
                     Image(systemName: "number")
                         .font(.system(size: 16, weight: .regular))
                         .foregroundStyle(.tertiary)
-                    Text(T("No counters yet", "Счётчиков пока нет"))
+                    Text(T("No feeds yet", "Лент пока нет"))
                         .font(.system(size: 11.5, weight: .medium))
                     Text(T(
-                        "Add a Gmail label or query in Settings.",
-                        "Добавьте метку или запрос Gmail в настройках."
+                        "Add a Gmail list, label, or query in Settings.",
+                        "Добавьте список, метку или запрос Gmail в настройках."
                     ))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
@@ -220,8 +220,8 @@ struct PanelView: View {
                 Text(T("Gmail, without the tab", "Gmail без вкладки"))
                     .font(.system(size: 17, weight: .semibold))
                 Text(T(
-                    "Two counts in your menu bar: important mail and any label you choose.",
-                    "Два счётчика в строке меню: важные письма и любая выбранная метка."
+                    "Your own menu bar feed: important mail and any Gmail list, label, or query.",
+                    "Своя лента в строке меню: важные письма и любой список, метка или запрос Gmail."
                 ))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

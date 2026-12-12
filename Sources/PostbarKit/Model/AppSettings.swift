@@ -139,35 +139,26 @@ final class AppSettings: ObservableObject {
 
     func seedDefaultWatches(labels: [GmailLabel]) {
         guard !hasSeededDefaults else { return }
+        guard watches.isEmpty else {
+            hasSeededDefaults = true
+            return
+        }
+
+        let defaultLabel = labels.first(where: { $0.id == "IMPORTANT" })
+            ?? labels.first(where: { $0.id == "INBOX" })
+        guard let defaultLabel else { return }
+
         hasSeededDefaults = true
-        guard watches.isEmpty else { return }
-        var seeded: [Watch] = []
-
-        if let important = labels.first(where: { $0.id == "IMPORTANT" }) {
-            seeded.append(Watch(
-                title: GmailSystemLabel.displayName(for: important.id) ?? "Important",
+        watches = [
+            Watch(
+                title: GmailSystemLabel.displayName(for: defaultLabel.id) ?? "Important",
                 source: .label,
-                value: important.id,
-                labelName: important.name,
-                symbol: "exclamationmark.circle",
-                inMenuBar: true,
-                inPanel: true
-            ))
-        }
-
-        if let github = labels.first(where: { $0.name.caseInsensitiveCompare("github") == .orderedSame }) {
-            seeded.append(Watch(
-                title: "GitHub",
-                source: .label,
-                value: github.id,
-                labelName: github.name,
-                symbol: "chevron.left.forwardslash.chevron.right",
-                inMenuBar: true,
-                inPanel: true
-            ))
-        }
-
-        if !seeded.isEmpty { watches = seeded }
+                value: defaultLabel.id,
+                labelName: defaultLabel.name,
+                symbol: defaultLabel.id == "IMPORTANT" ? "exclamationmark.circle" : "tray",
+                inMenuBar: true
+            )
+        ]
     }
 
     private func save<T>(_ value: T, forKey key: String) {

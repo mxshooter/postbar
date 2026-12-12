@@ -38,7 +38,7 @@ Postbar can read labels, message metadata, and message headers. It cannot send, 
 | --- | --- | --- |
 | OAuth client ID + secret | macOS Keychain | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` |
 | Access + refresh tokens | macOS Keychain | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` |
-| Watched counters and display settings | `UserDefaults` | macOS user account |
+| Feed definitions and display settings | `UserDefaults` | macOS user account |
 | Cached label names | `UserDefaults` | macOS user account |
 | Recent unread headers | Memory only | Not written to disk |
 

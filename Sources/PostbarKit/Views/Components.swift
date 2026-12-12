@@ -3,7 +3,7 @@ import SwiftUI
 
 enum PanelMetrics {
     static let width: CGFloat = 360
-    static let height: CGFloat = 460
+    static let height: CGFloat = 480
 }
 
 struct PanelBackground: View {

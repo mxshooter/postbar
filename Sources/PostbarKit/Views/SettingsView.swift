@@ -3,7 +3,6 @@ import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general
-    case watches
     case account
     case about
 
@@ -12,7 +11,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return T("General", "Основное")
-        case .watches: return T("Counters", "Счётчики")
         case .account: return T("Account", "Аккаунт")
         case .about: return T("About", "О программе")
         }
@@ -21,7 +19,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .general: return "slider.horizontal.3"
-        case .watches: return "number"
         case .account: return "person.crop.circle"
         case .about: return "info.circle"
         }
@@ -62,7 +59,7 @@ struct SettingsView: View {
             Divider().opacity(0.45)
             content
         }
-        .frame(width: 720, height: 540)
+        .frame(width: 720, height: 600)
         .background(PanelBackground())
         .onAppear {
             launchAtLogin = LaunchAtLogin.isEnabled
@@ -135,7 +132,7 @@ struct SettingsView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left.forwardslash.chevron.right")
                             .font(.system(size: 8.5))
-                        Text("GitHub")
+                        Text(T("Source", "Исходники"))
                             .font(.system(size: 9.5))
                     }
                     .foregroundStyle(.secondary)
@@ -160,8 +157,6 @@ struct SettingsView: View {
                 switch tab {
                 case .general:
                     generalContent
-                case .watches:
-                    watchesContent
                 case .account:
                     accountContent
                 case .about:
@@ -179,8 +174,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 18) {
             pageHeader(
                 T("General", "Основное"),
-                T("How Postbar looks and refreshes.", "Как Postbar выглядит и обновляется.")
+                T("Feeds, menu bar, and refresh.", "Ленты, строка меню и обновление.")
             )
+
+            feedsSection
 
             SettingsSection(title: T("MENU BAR", "СТРОКА МЕНЮ")) {
                 SettingsRow(
@@ -198,8 +195,8 @@ struct SettingsView: View {
                 }
                 rowDivider
                 SettingsRow(
-                    title: T("Show counter names", "Показывать названия счётчиков"),
-                    subtitle: T("For example, “Important 2 · GitHub 5”.", "Например, «Важные 2 · GitHub 5».")
+                    title: T("Show feed names", "Показывать названия лент"),
+                    subtitle: T("For example, “Important 2 · Inbox 12”.", "Например, «Важные 2 · Входящие 12».")
                 ) {
                     Toggle("", isOn: $settings.menuBarShowsNames)
                         .labelsHidden()
@@ -208,7 +205,7 @@ struct SettingsView: View {
                 }
                 rowDivider
                 SettingsRow(
-                    title: T("Hide zero counters", "Скрывать нулевые счётчики"),
+                    title: T("Hide zero values", "Скрывать нулевые значения"),
                     subtitle: T("Keep the menu bar quiet when nothing is unread.", "Не занимать строку меню, когда непрочитанных нет.")
                 ) {
                     Toggle("", isOn: $settings.hideZeroCounts)
@@ -221,7 +218,7 @@ struct SettingsView: View {
             SettingsSection(title: T("REFRESH", "ОБНОВЛЕНИЕ")) {
                 SettingsRow(
                     title: T("Check Gmail", "Проверять Gmail"),
-                    subtitle: T("Label counters are one lightweight API call.", "Счётчики меток — один лёгкий запрос к API.")
+                    subtitle: T("Label feeds use one lightweight API call; query feeds count matches.", "Ленты меток — один лёгкий запрос к API; ленты запросов считают совпадения.")
                 ) {
                     Picker("", selection: $settings.refreshInterval) {
                         ForEach(RefreshInterval.allCases) { interval in
@@ -292,47 +289,43 @@ struct SettingsView: View {
             }
 
             Text(T(
-                "Postbar reads label counters and up to six unread message headers. Message bodies are never stored.",
-                "Postbar читает счётчики меток и до шести заголовков непрочитанных писем. Тела писем не сохраняются."
+                "Postbar reads feed counts and up to six unread message headers. Message bodies are never stored.",
+                "Postbar читает счётчики лент и до шести заголовков непрочитанных писем. Тела писем не сохраняются."
             ))
             .font(.system(size: 9.5))
             .foregroundStyle(.tertiary)
         }
     }
 
-    private var watchesContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                pageHeader(
-                    T("Counters", "Счётчики"),
-                    T("Each counter is a Gmail label or a search query.", "Каждый счётчик — метка Gmail или поисковый запрос.")
-                )
+    private var feedsSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                SectionLabel(text: T("FEEDS", "ЛЕНТЫ"))
                 Spacer()
-                SecondaryButton(title: T("Add counter", "Добавить счётчик"), symbol: "plus") {
+                SecondaryButton(title: T("Add feed", "Добавить ленту"), symbol: "plus") {
                     showAddWatch = true
                 }
-                .padding(.top, 2)
             }
 
             if settings.watches.isEmpty {
                 VStack(spacing: 9) {
-                    Image(systemName: "number")
+                    Image(systemName: "rectangle.stack")
                         .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(.tertiary)
-                    Text(T("No counters yet", "Счётчиков пока нет"))
+                    Text(T("No feeds yet", "Лент пока нет"))
                         .font(.system(size: 11.5, weight: .medium))
                     Text(T(
-                        "Add the “Important” label or a label named “github”.",
-                        "Добавьте метку «Важные» или метку «github»."
+                        "Add a Gmail list, label, or search query.",
+                        "Добавьте список Gmail, метку или поисковый запрос."
                     ))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
-                    SecondaryButton(title: T("Add counter", "Добавить счётчик"), symbol: "plus") {
+                    SecondaryButton(title: T("Add feed", "Добавить ленту"), symbol: "plus") {
                         showAddWatch = true
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 36)
+                .padding(.vertical, 30)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Color.primary.opacity(0.025))
@@ -340,10 +333,11 @@ struct SettingsView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach($settings.watches) { $watch in
-                        WatchRow(
+                        FeedRow(
                             watch: $watch,
                             count: store.counts[watch.id],
                             labels: store.labels,
+                            isDefault: watch.id == settings.watches.first?.id,
                             onMoveUp: { settings.moveWatch(id: watch.id, by: -1) },
                             onMoveDown: { settings.moveWatch(id: watch.id, by: 1) },
                             onDelete: { settings.removeWatch(id: watch.id) }
@@ -364,8 +358,8 @@ struct SettingsView: View {
             }
 
             Text(T(
-                "Label counters use Gmail’s exact unread metadata. Query counters count matching messages and stop at 1,000.",
-                "Счётчики меток используют точные данные Gmail о непрочитанных. Счётчики запросов считают подходящие письма и останавливаются на 1 000."
+                "The Menu bar toggle controls the number in the menu bar; every feed stays in the panel. The first feed is the default, and the list order sets the order of numbers. Gmail lists and labels use exact unread metadata; queries stop at 1,000.",
+                "Переключатель «В меню» управляет числом в строке меню; все ленты остаются в панели. Первая лента — основная, порядок списка задаёт порядок чисел. Списки и метки используют точные данные Gmail; запросы останавливаются на 1 000."
             ))
             .font(.system(size: 9.5))
             .foregroundStyle(.tertiary)
@@ -396,7 +390,7 @@ struct SettingsView: View {
                             .lineLimit(1)
                         Text(auth.isSignedIn
                             ? T("Connected · read-only access", "Подключено · доступ только для чтения")
-                            : T("Sign in to load counters.", "Войдите, чтобы загрузить счётчики."))
+                            : T("Sign in to load feeds.", "Войдите, чтобы загрузить ленты."))
                             .font(.system(size: 9.5))
                             .foregroundStyle(.secondary)
                     }
@@ -476,15 +470,15 @@ struct SettingsView: View {
             }
 
             Text(T(
-                "A small, quiet Gmail companion for the macOS menu bar. Built for exact label counters, a clean panel, and code you can read in an afternoon.",
-                "Небольшой тихий компаньон Gmail для строки меню macOS. Точные счётчики меток, аккуратная панель и код, который можно прочитать за вечер."
+                "A small, quiet Gmail companion for the macOS menu bar. Built for exact feed counts, a clean panel, and code you can read in an afternoon.",
+                "Небольшой тихий компаньон Gmail для строки меню macOS. Точные счётчики лент, аккуратная панель и код, который можно прочитать за вечер."
             ))
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
 
             SettingsSection(title: T("LINKS", "ССЫЛКИ")) {
-                linkRow(T("GitHub repository", "Репозиторий GitHub"), url: AppInfo.repositoryURL)
+                linkRow(T("Source repository", "Репозиторий с исходниками"), url: AppInfo.repositoryURL)
                 rowDivider
                 linkRow(T("Report an issue", "Сообщить о проблеме"), url: AppInfo.issuesURL)
                 rowDivider
@@ -611,16 +605,17 @@ private struct SettingsRow<Trailing: View>: View {
     }
 }
 
-private struct WatchRow: View {
+private struct FeedRow: View {
     @Binding var watch: Watch
     let count: WatchCount?
     let labels: [GmailLabel]
+    let isDefault: Bool
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
             Image(systemName: watch.symbol)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.secondary)
@@ -632,6 +627,14 @@ private struct WatchRow: View {
                     Text(watch.title)
                         .font(.system(size: 11, weight: .medium))
                         .lineLimit(1)
+                    if isDefault {
+                        Text(T("Default", "Основная"))
+                            .font(.system(size: 7.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Color.primary.opacity(0.055)))
+                    }
                     if let value = count?.value {
                         Text("· \(value)")
                             .font(.system(size: 9.5, design: .rounded))
@@ -653,8 +656,14 @@ private struct WatchRow: View {
 
             Spacer(minLength: 4)
 
-            MembershipPill(title: T("Menu", "Меню"), isOn: $watch.inMenuBar)
-            MembershipPill(title: T("Panel", "Панель"), isOn: $watch.inPanel)
+            Toggle(T("Menu bar", "В меню"), isOn: $watch.inMenuBar)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .font(.system(size: 9.5))
+                .help(T(
+                    "Show this feed in the menu bar.",
+                    "Показывать эту ленту в строке меню."
+                ))
 
             HStack(spacing: 1) {
                 miniButton("chevron.up", action: onMoveUp)
@@ -679,28 +688,7 @@ private struct WatchRow: View {
     }
 }
 
-private struct MembershipPill: View {
-    let title: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button {
-            isOn.toggle()
-        } label: {
-            Text(title)
-                .font(.system(size: 8.5, weight: .medium))
-                .foregroundStyle(isOn ? Color.primary : Color.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color.primary.opacity(isOn ? 0.085 : 0.001)))
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-private struct AddWatchSheet: View {
+struct AddWatchSheet: View {
     @ObservedObject var store: MailStore
     @ObservedObject var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
@@ -711,7 +699,6 @@ private struct AddWatchSheet: View {
     @State private var query = ""
     @State private var symbol = "tag"
     @State private var inMenuBar = true
-    @State private var inPanel = true
 
     private let symbols = [
         "tag", "tray", "exclamationmark.circle",
@@ -720,12 +707,11 @@ private struct AddWatchSheet: View {
     ]
 
     private var selectableLabels: [GmailLabel] {
-        store.labels
-            .filter(GmailSystemLabel.isSelectable)
-            .sorted { lhs, rhs in
-                if lhs.isUserLabel != rhs.isUserLabel { return lhs.isUserLabel }
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-            }
+        let systems = GmailSystemLabel.selectableIDs.compactMap { GmailSystemLabel.descriptor(for: $0) }
+        let userLabels = store.labels
+            .filter(\.isUserLabel)
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return systems + userLabels
     }
 
     private var selectedLabel: GmailLabel? {
@@ -744,7 +730,7 @@ private struct AddWatchSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text(T("New counter", "Новый счётчик"))
+                Text(T("New feed", "Новая лента"))
                     .font(.system(size: 15, weight: .semibold))
                 Spacer()
                 IconButton(symbol: "xmark", help: T("Close", "Закрыть")) {
@@ -755,7 +741,7 @@ private struct AddWatchSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 SectionLabel(text: T("SOURCE", "ИСТОЧНИК"))
                 Picker("", selection: $source) {
-                    Text(T("Gmail label", "Метка Gmail")).tag(WatchSource.label)
+                    Text(T("Gmail list or label", "Список или метка Gmail")).tag(WatchSource.label)
                     Text(T("Search query", "Поисковый запрос")).tag(WatchSource.query)
                 }
                 .pickerStyle(.segmented)
@@ -764,15 +750,16 @@ private struct AddWatchSheet: View {
 
             if source == .label {
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel(text: T("LABEL", "МЕТКА"))
+                    SectionLabel(text: T("GMAIL LIST OR LABEL", "СПИСОК ИЛИ МЕТКА"))
                     if selectableLabels.isEmpty {
-                        Text(T("No labels loaded yet. Open the panel and refresh.", "Метки ещё не загружены. Откройте панель и обновите."))
+                        Text(T("No lists available yet. Refresh the panel first.", "Списки ещё не загружены. Сначала обновите панель."))
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
                     } else {
                         Picker("", selection: $selectedLabelID) {
                             ForEach(selectableLabels) { label in
-                                Text(label.name).tag(label.id)
+                                Text(GmailSystemLabel.displayName(for: label.id) ?? label.name)
+                                    .tag(label.id)
                             }
                         }
                         .labelsHidden()
@@ -780,7 +767,7 @@ private struct AddWatchSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .onChange(of: selectedLabelID) { _, newValue in
                             if let label = selectableLabels.first(where: { $0.id == newValue }), title.isEmpty {
-                                title = label.name
+                                title = GmailSystemLabel.displayName(for: label.id) ?? label.name
                             }
                         }
                     }
@@ -788,10 +775,13 @@ private struct AddWatchSheet: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     SectionLabel(text: T("QUERY", "ЗАПРОС"))
-                    TextField("is:unread from:github", text: $query)
+                    TextField("is:unread from:example.com", text: $query)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(size: 10.5, design: .monospaced))
-                    Text(T("Gmail search syntax. Add is:unread to count only unread mail.", "Синтаксис поиска Gmail. Добавьте is:unread, чтобы считать только непрочитанные."))
+                    Text(T(
+                    "Gmail search syntax. Add is:unread to count only unread mail.",
+                    "Синтаксис поиска Gmail. Добавьте is:unread, чтобы считать только непрочитанные."
+                ))
                         .font(.system(size: 8.5))
                         .foregroundStyle(.tertiary)
                 }
@@ -799,7 +789,7 @@ private struct AddWatchSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 SectionLabel(text: T("TITLE", "НАЗВАНИЕ"))
-                TextField(source == .label ? (selectedLabel?.name ?? "GitHub") : "GitHub", text: $title)
+                TextField(source == .label ? (selectedLabel?.name ?? T("Feed", "Лента")) : T("Feed", "Лента"), text: $title)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 11))
             }
@@ -826,11 +816,8 @@ private struct AddWatchSheet: View {
                 }
             }
 
-            HStack(spacing: 16) {
-                Toggle(T("Menu bar", "Строка меню"), isOn: $inMenuBar)
-                    .toggleStyle(.checkbox)
-                    .font(.system(size: 10.5))
-                Toggle(T("Panel", "Панель"), isOn: $inPanel)
+            HStack(spacing: 10) {
+                Toggle(T("Show in menu bar", "Показывать в строке меню"), isOn: $inMenuBar)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 10.5))
                 Spacer()
@@ -853,9 +840,13 @@ private struct AddWatchSheet: View {
         .frame(width: 430)
         .background(PanelBackground())
         .onAppear {
-            if selectedLabelID.isEmpty, let first = selectableLabels.first {
-                selectedLabelID = first.id
-                if title.isEmpty { title = first.name }
+            guard selectedLabelID.isEmpty else { return }
+            let preferred = selectableLabels.first { $0.id == "IMPORTANT" } ?? selectableLabels.first
+            if let preferred {
+                selectedLabelID = preferred.id
+                if title.isEmpty {
+                    title = GmailSystemLabel.displayName(for: preferred.id) ?? preferred.name
+                }
             }
         }
     }
@@ -871,8 +862,7 @@ private struct AddWatchSheet: View {
                 value: label.id,
                 labelName: label.name,
                 symbol: symbol,
-                inMenuBar: inMenuBar,
-                inPanel: inPanel
+                inMenuBar: inMenuBar
             ))
         case .query:
             let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -882,8 +872,7 @@ private struct AddWatchSheet: View {
                 source: .query,
                 value: trimmedQuery,
                 symbol: symbol,
-                inMenuBar: inMenuBar,
-                inPanel: inPanel
+                inMenuBar: inMenuBar
             ))
         }
         store.watchesChanged()

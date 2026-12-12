@@ -1,8 +1,8 @@
 # Postbar
 
-**Gmail counters in your macOS menu bar. Read-only. No password. No backend.**
+**Gmail feeds in your macOS menu bar. Read-only. No password. No backend.**
 
-Postbar is a small native menu bar app that answers one question at a glance: *how much unread mail actually matters right now?* It shows separate counts for the Gmail labels you choose — by default **Important** and a label named **github** — and opens the matching Gmail search in one click.
+Postbar is a small native menu bar app that answers one question at a glance: *how much unread mail actually matters right now?* It shows separate counts for the Gmail feeds you choose — Important, Inbox, a category, any label, or a search query — and opens the matching Gmail search in one click.
 
 ![Postbar panel](docs/screenshots/panel-ru-light.png)
 
@@ -10,19 +10,23 @@ Postbar is a small native menu bar app that answers one question at a glance: *h
 
 The existing open-source options are good inspiration, but they either own the whole inbox experience or keep new-mail counts per account. Postbar is deliberately narrower:
 
-- **Exact label counters, not estimates.** Gmail's label metadata already contains `messagesUnread` for every label. One `labels.list` call updates all label counters, with no mailbox scan and no message bodies fetched.
-- **Several counters in the menu bar at once.** `2 · 5` for Important and GitHub, with an option to print names (`Important 2 · GitHub 5`) and hide zeros.
+- **Exact feed counts, not estimates.** Gmail's label metadata already contains `messagesUnread` for every list and label. One `labels.list` call updates every list/label feed, with no mailbox scan and no message bodies fetched.
+- **Any number of feeds.** Important and unread, Inbox, Starred, All unread, Sent, Drafts, Spam, Trash, Gmail categories, user labels, or a search query.
+- **Per-feed menu bar control.** Every feed lives in the panel; each feed has its own **Menu bar** checkbox. Check two and the menu bar shows two numbers; check none and it quietly shows the icon.
 - **Your own OAuth client.** No shared OAuth project, no bundled credentials, no server. You create a Desktop OAuth client in your own Google Cloud project and keep the secret in Keychain.
 - **Read-only by construction.** `gmail.readonly` only. Postbar cannot send, archive, delete, or modify mail.
 - **Small enough to audit.** SwiftUI + AppKit, zero third-party dependencies, ~2 MB binary.
-- **Configurable.** Any Gmail label or search query can become a counter, in the panel or the menu bar.
+- **No separate counters tab.** Feeds are configured in **Settings → General**.
 
 ## Features
 
-- Separate menu bar counters for any set of Gmail labels or queries.
-- Defaults after the first sign-in: **Important (unread)** and, if present, the **github** label.
-- Optional counter names in the menu bar, zero-count hiding, and reordering.
-- Panel with counter cards and the six latest unread inbox headers (sender, subject, time). Click opens Gmail.
+- Feeds for Gmail's own lists: **Inbox, Important, Starred, All unread, Sent, Drafts, Spam, Trash**, and the **Personal, Social, Promotions, Updates, Forums** categories.
+- Feeds for any Gmail label, including nested labels.
+- Feeds for any Gmail search query, such as `is:unread from:example.com`.
+- Per-feed **Menu bar** checkbox; all feeds stay visible in the panel.
+- The first feed is the default and defines the primary count. Feed order defines the order of numbers in the menu bar.
+- Menu bar styles: icon + numbers, numbers only, icon only; optional feed names; optional hiding of zero values.
+- Panel with feed cards and the six latest unread inbox headers (sender, subject, time). Click opens Gmail.
 - Refresh every 30 seconds to 15 minutes; refresh when the panel opens and after sleep.
 - Launch at login.
 - Global shortcut `⌃⌥M` to open the panel (optional).
@@ -33,9 +37,13 @@ The existing open-source options are good inspiration, but they either own the w
 | --- | --- |
 | ![Panel light](docs/screenshots/panel-ru-light.png) | ![Panel dark](docs/screenshots/panel-ru-dark.png) |
 
-| Counters | Account | Onboarding |
-| --- | --- | --- |
-| ![Counters](docs/screenshots/settings-watches-ru-light.png) | ![Account](docs/screenshots/settings-account-ru-light.png) | ![Onboarding](docs/screenshots/onboarding-ru-light.png) |
+| General and feeds | New feed |
+| --- | --- |
+| ![Feeds](docs/screenshots/settings-general-ru-light.png) | ![New feed](docs/screenshots/new-feed-ru-light.png) |
+
+| Account | Onboarding |
+| --- | --- |
+| ![Account](docs/screenshots/settings-account-ru-light.png) | ![Onboarding](docs/screenshots/onboarding-ru-light.png) |
 
 ## Security model
 
@@ -89,22 +97,22 @@ No redirect URI needs to be registered: Google allows loopback redirects with an
 
 The full walkthrough, including the “Google hasn't verified this app” screen and the Testing-mode 7-day token rule, is in [docs/google-oauth.md](docs/google-oauth.md).
 
-## How counters work
+## How feeds work
 
-A **label counter** reads Gmail's own `messagesUnread` value for that label. For `IMPORTANT` that is exactly *Important and unread*. For a label named `github` it is the number of unread messages carrying that label, archived or not. This is exact and cheap: one `labels.list` request refreshes every label counter.
+A **Gmail list or label feed** reads Gmail's own `messagesUnread` value for that list or label. For `IMPORTANT` that is exactly *Important and unread*; for `INBOX` it is unread inbox mail; for a label it is unread messages carrying that label, archived or not. This is exact and cheap: one `labels.list` request refreshes every list and label feed.
 
-A **query counter** runs a Gmail search such as `is:unread from:github.com` and counts all matching messages. It is capped at 1,000 messages per refresh and marked with `≈` when the cap is reached. Add `is:unread` if you only want unread mail.
+A **query feed** runs a Gmail search such as `is:unread from:example.com` and counts all matching messages. It is capped at 1,000 messages per refresh and marked with `≈` when the cap is reached. Add `is:unread` if you only want unread mail.
 
-Counter settings live in **Settings → Counters**:
+Manage feeds in **Settings → General → Feeds**:
 
-- add a label or query,
+- add a feed and choose a Gmail list, a label, or a search query,
 - choose an SF Symbol,
-- show it in the menu bar, in the panel, or both,
+- check **Menu bar** for each feed whose number should appear in the menu bar,
 - reorder with the arrows.
 
-Menu bar display is configured in **Settings → General**: icon + counts, counts only, or icon only; optional names; optional zero hiding.
+The first feed is marked **Default**; the list order also defines the order of numbers in the menu bar. Every feed remains in the panel even when its menu bar checkbox is off. The Gmail picker offers the standard Gmail lists plus your own labels; if Gmail does not expose a list as a label, Postbar falls back to a search-based count. Press refresh in the panel if a label is missing.
 
-![Counters settings](docs/screenshots/settings-watches-ru-light.png)
+The first launch creates one feed: **Important (unread)**. Add Inbox, categories, labels, or queries as needed.
 
 ## Architecture
 
@@ -115,31 +123,31 @@ Sources/
     App/                          AppDelegate, status item, windows
     Auth/                         OAuth + PKCE, loopback listener, Keychain
     Gmail/                        Gmail API client, MailStore
-    Model/                        Watch, settings, labels, message parsing
+    Model/                        Feed model (Watch), settings, labels, parsing
     Views/                        SwiftUI panel, settings, onboarding
     Support/                      Localization, links, hotkey, login item
     Debug/                        Fixture-based snapshot renderer
-Tests/PostbarTests/               Crypto, parsing, links, loopback, seeding
+Tests/PostbarTests/               Crypto, parsing, links, loopback, feeds
 ```
 
-- `MailStore` owns polling, label counters, query counters, and recent headers.
+- `MailStore` owns polling, list/label feeds, query feeds, and recent headers.
 - `AuthSession` owns tokens, refresh, and the Keychain.
 - `StatusItemController` renders the AppKit menu bar item and hosts the SwiftUI popover.
-- `AppSettings` persists counters and display preferences in `UserDefaults`.
+- `AppSettings` persists feeds and display preferences in `UserDefaults`.
 
-The code has no third-party dependencies. To add a new counter type, extend `WatchSource` and the resolution switch in `MailStore.refresh()`. To add a new API surface, add a method to `GmailClient`; token handling is centralized.
+The code has no third-party dependencies. To add a new feed source, extend `WatchSource` and the resolution switch in `MailStore.refresh()`. To add a new API surface, add a method to `GmailClient`; token handling is centralized.
 
 ## Development
 
 ```bash
-make test        # swift test (22 tests)
+make test        # swift test (25 tests)
 make app         # release app bundle in dist/
 make run         # build and open
 make snapshots   # render docs/screenshots from fixtures
 make icon        # regenerate Resources/AppIcon.icns
 ```
 
-`--snapshot <dir>` renders the panel, settings, and onboarding with fixture data, without Keychain or network access. This is how the screenshots in this README are produced.
+`--snapshot <dir>` renders the panel, settings, onboarding, and the new-feed sheet with fixture data, without Keychain or network access. This is how the screenshots in this README are produced.
 
 CI runs `swift test` and builds the app bundle on `macos-15`.
 

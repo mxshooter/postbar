@@ -75,6 +75,19 @@ final class MailStore: ObservableObject {
                 case .label:
                     if let label = fetchedLabels.first(where: { $0.id == watch.value }) {
                         results[watch.id] = WatchCount(value: label.messagesUnread ?? 0)
+                    } else if GmailSystemLabel.query(for: watch.value) != nil {
+                        do {
+                            let result = try await gmail.countMessages(
+                                query: watch.searchQuery(labels: fetchedLabels)
+                            )
+                            results[watch.id] = WatchCount(
+                                value: result.count,
+                                isApproximate: result.approximate
+                            )
+                        } catch {
+                            if case GmailError.unauthorized = error { throw error }
+                            results[watch.id] = WatchCount(value: nil, error: friendly(error))
+                        }
                     } else {
                         results[watch.id] = WatchCount(
                             value: nil,
@@ -164,6 +177,8 @@ final class MailStore: ObservableObject {
             case .label:
                 if let label = labels.first(where: { $0.id == watch.value }) {
                     results[watch.id] = WatchCount(value: label.messagesUnread ?? 0)
+                } else if GmailSystemLabel.query(for: watch.value) != nil {
+                    needsQuery = true
                 } else if results[watch.id] == nil {
                     results[watch.id] = WatchCount(value: nil)
                 }

@@ -20,8 +20,8 @@ final class SettingsWindowController: NSWindowController {
         window.title = T("Postbar Settings", "Настройки Postbar")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 720, height: 540))
-        window.minSize = NSSize(width: 720, height: 540)
+        window.setContentSize(NSSize(width: 720, height: 600))
+        window.minSize = NSSize(width: 720, height: 600)
         window.center()
         super.init(window: window)
     }

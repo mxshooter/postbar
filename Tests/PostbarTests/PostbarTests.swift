@@ -69,8 +69,8 @@ final class OAuthModelTests: XCTestCase {
 final class WatchTests: XCTestCase {
     private let labels = [
         GmailLabel(id: "IMPORTANT", name: "IMPORTANT", type: "system"),
-        GmailLabel(id: "Label_github", name: "github", type: "user"),
-        GmailLabel(id: "Label_nested", name: "github/notifications", type: "user")
+        GmailLabel(id: "Label_projects", name: "Projects", type: "user"),
+        GmailLabel(id: "Label_nested", name: "Projects/Website", type: "user")
     ]
 
     func testImportantQuery() {
@@ -84,8 +84,27 @@ final class WatchTests: XCTestCase {
     }
 
     func testUserLabelQuery() {
-        let watch = Watch(title: "GitHub", source: .label, value: "Label_github")
-        XCTAssertEqual(watch.searchQuery(labels: labels), #"label:"github" is:unread"#)
+        let watch = Watch(title: "Projects", source: .label, value: "Label_projects")
+        XCTAssertEqual(watch.searchQuery(labels: labels), #"label:"Projects" is:unread"#)
+    }
+
+    func testAllUnreadQuery() {
+        let watch = Watch(title: "All unread", source: .label, value: "UNREAD")
+        XCTAssertEqual(watch.searchQuery(labels: labels), "is:unread")
+    }
+
+    func testCategoryQuery() {
+        let watch = Watch(title: "Updates", source: .label, value: "CATEGORY_UPDATES")
+        XCTAssertEqual(watch.searchQuery(labels: labels), "category:updates is:unread")
+    }
+
+    func testSystemListsAreSelectable() {
+        for id in GmailSystemLabel.selectableIDs {
+            let label = GmailLabel(id: id, name: id, type: "system")
+            XCTAssertTrue(GmailSystemLabel.isSelectable(label), "Expected \(id) to be selectable")
+            XCTAssertNotNil(GmailSystemLabel.displayName(for: id), "Missing display name for \(id)")
+            XCTAssertNotNil(GmailSystemLabel.query(for: id), "Missing Gmail query for \(id)")
+        }
     }
 
     func testQueryWatchIsUsedAsIs() {
@@ -101,7 +120,7 @@ final class WatchTests: XCTestCase {
 
 final class LinkTests: XCTestCase {
     func testSearchURL() {
-        let url = GmailLinks.searchURL(email: "you@gmail.com", query: "is:unread label:github")
+        let url = GmailLinks.searchURL(email: "you@gmail.com", query: "is:unread label:Projects")
         let text = url.absoluteString
         XCTAssertTrue(text.hasPrefix("https://mail.google.com/mail/u/0/"))
         XCTAssertTrue(text.contains("authuser=you@gmail.com"))
@@ -135,9 +154,9 @@ final class MIMETests: XCTestCase {
     }
 
     func testSenderWithoutName() {
-        let (name, email) = MailMessage.parseSender("github@example.com")
+        let (name, email) = MailMessage.parseSender("projects@example.com")
         XCTAssertEqual(name, "")
-        XCTAssertEqual(email, "github@example.com")
+        XCTAssertEqual(email, "projects@example.com")
     }
 }
 
@@ -187,7 +206,7 @@ final class LoopbackServerTests: XCTestCase {
 
 final class SettingsTests: XCTestCase {
     @MainActor
-    func testSeedsImportantAndGitHubOnce() {
+    func testSeedsImportantOnce() {
         let suiteName = "postbar.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -195,12 +214,13 @@ final class SettingsTests: XCTestCase {
         let settings = AppSettings(store: defaults, preview: true)
         let labels = [
             GmailLabel(id: "IMPORTANT", name: "IMPORTANT", type: "system"),
-            GmailLabel(id: "Label_github", name: "github", type: "user")
+            GmailLabel(id: "INBOX", name: "INBOX", type: "system"),
+            GmailLabel(id: "Label_projects", name: "Projects", type: "user")
         ]
 
         settings.seedDefaultWatches(labels: labels)
-        XCTAssertEqual(settings.watches.map(\.value), ["IMPORTANT", "Label_github"])
-        XCTAssertTrue(settings.watches.allSatisfy { $0.inMenuBar && $0.inPanel })
+        XCTAssertEqual(settings.watches.map(\.value), ["IMPORTANT"])
+        XCTAssertTrue(settings.watches.allSatisfy { $0.inMenuBar })
 
         settings.watches = []
         settings.seedDefaultWatches(labels: labels)
