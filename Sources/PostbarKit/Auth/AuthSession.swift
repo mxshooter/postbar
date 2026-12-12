@@ -132,6 +132,7 @@ final class AuthSession: ObservableObject {
     func sessionExpired() {
         Keychain.delete(account: Accounts.tokens)
         tokens = nil
+        email = nil
         lastError = OAuthError.noRefreshToken.localizedDescription
         status = .signedOut
     }

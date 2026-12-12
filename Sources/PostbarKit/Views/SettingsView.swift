@@ -391,7 +391,7 @@ struct SettingsView: View {
                     .frame(width: 36, height: 36)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(auth.email ?? T("Not connected", "Не подключено"))
+                        Text(auth.email ?? (auth.isSignedIn ? T("Gmail account", "Аккаунт Gmail") : T("Not connected", "Не подключено")))
                             .font(.system(size: 12, weight: .medium))
                             .lineLimit(1)
                         Text(auth.isSignedIn

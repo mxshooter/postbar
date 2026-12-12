@@ -122,9 +122,10 @@ final class OAuthClient {
 
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if let googleError = try? JSONDecoder().decode(GoogleOAuthErrorResponse.self, from: data),
-               let description = googleError.error_description ?? googleError.error {
-                throw OAuthError.tokenExchange(description)
+            if let googleError = try? JSONDecoder().decode(GoogleOAuthErrorResponse.self, from: data) {
+                let code = googleError.error ?? "error"
+                let description = googleError.error_description
+                throw OAuthError.tokenExchange(description.map { "\(code): \($0)" } ?? code)
             }
             throw OAuthError.tokenExchange("HTTP \(status)")
         }

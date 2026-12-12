@@ -54,7 +54,7 @@ struct PanelView: View {
                         .font(.system(size: 12.5, weight: .semibold))
                     StatusDot(kind: statusKind)
                 }
-                Text(auth.email ?? T("Not connected", "Не подключено"))
+                Text(auth.email ?? (auth.isSignedIn ? "Gmail" : T("Not connected", "Не подключено")))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -95,14 +95,36 @@ struct PanelView: View {
     @ViewBuilder
     private var watchedCards: some View {
         if panelWatches.isEmpty {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text(T("Loading counters…", "Загружаю счётчики…"))
-                    .font(.system(size: 11))
+            if store.isRefreshing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(T("Loading counters…", "Загружаю счётчики…"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 24)
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "number")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(.tertiary)
+                    Text(T("No counters yet", "Счётчиков пока нет"))
+                        .font(.system(size: 11.5, weight: .medium))
+                    Text(T(
+                        "Add a Gmail label or query in Settings.",
+                        "Добавьте метку или запрос Gmail в настройках."
+                    ))
+                    .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    SecondaryButton(title: T("Open settings", "Открыть настройки"), symbol: "gearshape") {
+                        actions.openSettings()
+                    }
+                    .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.vertical, 24)
         } else {
             LazyVGrid(columns: gridColumns, spacing: 10) {
                 ForEach(panelWatches) { watch in

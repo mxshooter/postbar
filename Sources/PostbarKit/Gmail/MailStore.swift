@@ -185,6 +185,7 @@ final class MailStore: ObservableObject {
         lastRefresh = nil
         lastMessagesRefresh = nil
         lastError = nil
+        AppSettings.defaults.removeObject(forKey: labelsCacheKey)
     }
 
     func applyPreview(labels: [GmailLabel], counts: [UUID: WatchCount], messages: [MailMessage]) {
