@@ -60,6 +60,7 @@ enum Fixtures {
         settings.refreshInterval = .oneMinute
         settings.menuBarStyle = .iconAndCounts
         settings.menuBarShowsNames = false
+        settings.showAppIcon = true
         settings.hideZeroCounts = true
         settings.showRecentMessages = true
         settings.hotkeyEnabled = false

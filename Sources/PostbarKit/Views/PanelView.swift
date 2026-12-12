@@ -28,7 +28,7 @@ struct PanelView: View {
                             errorBanner(error)
                         }
                         watchedCards
-                        if settings.showRecentMessages {
+                        if settings.showRecentMessages, !panelWatches.isEmpty {
                             messagesSection
                         }
                     } else {
@@ -131,10 +131,10 @@ struct PanelView: View {
                     WatchCard(
                         watch: watch,
                         count: store.counts[watch.id],
-                        email: auth.email,
-                        labels: store.labels,
-                        open: actions.openURL
-                    )
+                        isSelected: (store.selectedFeedID ?? panelWatches.first?.id) == watch.id
+                    ) {
+                        store.selectFeed(id: watch.id)
+                    }
                 }
             }
         }
@@ -142,9 +142,13 @@ struct PanelView: View {
 
     private var messagesSection: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack {
+            HStack(spacing: 6) {
                 SectionLabel(text: T("UNREAD", "НЕПРОЧИТАННЫЕ"))
                 Spacer()
+                Text(store.selectedWatch?.title ?? "")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
                 if store.isRefreshingMessages {
                     ProgressView().controlSize(.mini)
                 }
@@ -277,16 +281,13 @@ struct PanelView: View {
 private struct WatchCard: View {
     let watch: Watch
     let count: WatchCount?
-    let email: String?
-    let labels: [GmailLabel]
-    let open: (URL) -> Void
+    let isSelected: Bool
+    let select: () -> Void
 
     @State private var hover = false
 
     var body: some View {
-        Button {
-            open(GmailLinks.feedURL(email: email, watch: watch, labels: labels))
-        } label: {
+        Button(action: select) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     Image(systemName: watch.symbol)
@@ -325,17 +326,25 @@ private struct WatchCard: View {
             .frame(maxWidth: .infinity, minHeight: 86, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.primary.opacity(hover ? 0.075 : 0.042))
+                    .fill(Color.primary.opacity(isSelected ? 0.095 : hover ? 0.075 : 0.042))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(hover ? 0.10 : 0.055), lineWidth: 0.7)
+                    .strokeBorder(
+                        Color.primary.opacity(isSelected ? 0.18 : hover ? 0.10 : 0.055),
+                        lineWidth: isSelected ? 1.1 : 0.7
+                    )
             )
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help(count?.error ?? "\(watch.title): \(count?.value.map(String.init) ?? "—")")
+        .help(
+            count?.error ?? T(
+                "Show recent unread from this feed",
+                "Показать последние непрочитанные из этой ленты"
+            )
+        )
     }
 }
 

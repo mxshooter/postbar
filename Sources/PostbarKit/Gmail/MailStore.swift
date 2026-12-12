@@ -16,6 +16,7 @@ final class MailStore: ObservableObject {
     @Published private(set) var counts: [UUID: WatchCount] = [:]
     @Published private(set) var labels: [GmailLabel] = []
     @Published private(set) var messages: [MailMessage] = []
+    @Published private(set) var selectedFeedID: UUID?
     @Published private(set) var lastRefresh: Date?
     @Published private(set) var lastMessagesRefresh: Date?
     @Published private(set) var isRefreshing = false
@@ -25,6 +26,7 @@ final class MailStore: ObservableObject {
     private let auth: AuthSession
     private let settings: AppSettings
     private let labelsCacheKey = "postbar.cachedLabels"
+    private var lastMessagesQuery: String?
 
     private var gmail: GmailClient {
         GmailClient { [auth] force in
@@ -37,6 +39,20 @@ final class MailStore: ObservableObject {
         self.settings = settings
         if !preview {
             loadCachedLabels()
+        }
+    }
+
+    var selectedWatch: Watch? {
+        settings.watches.first { $0.id == selectedFeedID }
+    }
+
+    func selectFeed(id: UUID) {
+        guard settings.watches.contains(where: { $0.id == id }) else { return }
+        guard selectedFeedID != id else { return }
+        selectedFeedID = id
+        resetMessagesForSelection()
+        if settings.showRecentMessages {
+            Task { await loadRecentMessages(force: true) }
         }
     }
 
@@ -68,6 +84,9 @@ final class MailStore: ObservableObject {
 
             settings.updateLabelNames(from: fetchedLabels)
             settings.seedDefaultWatches(labels: fetchedLabels)
+            if ensureSelectedFeed() {
+                resetMessagesForSelection()
+            }
 
             var results: [UUID: WatchCount] = [:]
             var labelCounts: [String: WatchCount] = [:]
@@ -142,7 +161,17 @@ final class MailStore: ObservableObject {
 
     func loadRecentMessages(force: Bool = false) async {
         guard auth.isSignedIn, settings.showRecentMessages, !isRefreshingMessages else { return }
-        if !force, let lastMessagesRefresh, Date().timeIntervalSince(lastMessagesRefresh) < 45 {
+        ensureSelectedFeed()
+        guard let feed = selectedWatch else {
+            messages = []
+            lastMessagesRefresh = Date()
+            lastMessagesQuery = nil
+            return
+        }
+
+        let query = unreadQuery(for: feed)
+        if !force, lastMessagesQuery == query,
+           let lastMessagesRefresh, Date().timeIntervalSince(lastMessagesRefresh) < 45 {
             return
         }
 
@@ -150,10 +179,11 @@ final class MailStore: ObservableObject {
         defer { isRefreshingMessages = false }
 
         do {
-            let page = try await gmail.listMessages(query: "in:inbox is:unread", maxResults: 6)
+            let page = try await gmail.listMessages(query: query, maxResults: 6)
             let references = page.messages ?? []
             if references.isEmpty {
                 messages = []
+                lastMessagesQuery = query
                 lastMessagesRefresh = Date()
                 return
             }
@@ -165,11 +195,14 @@ final class MailStore: ObservableObject {
                 }
             }
             messages = loaded
+            lastMessagesQuery = query
             lastMessagesRefresh = Date()
         } catch {
             if case GmailError.unauthorized = error {
                 auth.sessionExpired()
                 clear()
+            } else {
+                lastMessagesRefresh = Date()
             }
         }
     }
@@ -177,6 +210,7 @@ final class MailStore: ObservableObject {
     func panelWillOpen() {
         Task {
             await refreshIfNeeded(minAge: 15)
+            ensureSelectedFeed()
             await loadRecentMessages(force: false)
         }
     }
@@ -185,9 +219,17 @@ final class MailStore: ObservableObject {
         let ids = Set(settings.watches.map(\.id))
         counts = counts.filter { ids.contains($0.key) }
 
+        let selectionChanged = ensureSelectedFeed()
+        if selectionChanged {
+            resetMessagesForSelection()
+        }
+
         let needsCounts = settings.watches.contains { counts[$0.id] == nil }
         if needsCounts, auth.isSignedIn {
             Task { await refresh() }
+        }
+        if selectionChanged, settings.showRecentMessages, auth.isSignedIn {
+            Task { await loadRecentMessages(force: true) }
         }
     }
 
@@ -195,8 +237,10 @@ final class MailStore: ObservableObject {
         counts = [:]
         labels = []
         messages = []
+        selectedFeedID = nil
         lastRefresh = nil
         lastMessagesRefresh = nil
+        lastMessagesQuery = nil
         lastError = nil
         AppSettings.defaults.removeObject(forKey: labelsCacheKey)
     }
@@ -205,8 +249,35 @@ final class MailStore: ObservableObject {
         self.labels = labels
         self.counts = counts
         self.messages = messages
+        selectedFeedID = settings.watches.first?.id
+        if let first = settings.watches.first {
+            lastMessagesQuery = unreadQuery(for: first)
+        }
         lastRefresh = Date().addingTimeInterval(-40)
         lastMessagesRefresh = Date()
+    }
+
+    @discardableResult
+    private func ensureSelectedFeed() -> Bool {
+        if let selectedFeedID, settings.watches.contains(where: { $0.id == selectedFeedID }) {
+            return false
+        }
+        selectedFeedID = settings.watches.first?.id
+        return true
+    }
+
+    private func resetMessagesForSelection() {
+        messages = []
+        lastMessagesRefresh = nil
+        lastMessagesQuery = nil
+    }
+
+    private func unreadQuery(for feed: Watch) -> String {
+        let base = feed.searchQuery(labels: labels)
+        if base.range(of: "is:unread", options: .caseInsensitive) != nil {
+            return base
+        }
+        return base + " is:unread"
     }
 
     private func handleFailure(_ error: Error) {

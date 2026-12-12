@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 — 2026-12-12
+
+- Added a **Show app icon** option; the status item falls back to a small dot when no other content is visible.
+- Reduced menu bar spacing between feeds by half.
+- Feed order can now be changed by dragging the handle; the arrow buttons remain.
+- The recent unread list follows the selected feed and uses that feed's unread query. Feed cards now select a feed instead of opening Gmail; the Gmail link in the footer and message links still open Gmail.
+- 31 unit tests.
+
 ## 1.1.3 — 2026-12-12
 
 - Feed clicks now open the matching Gmail view: labels open `#label/...`, Important opens `#imp`, Inbox opens `#inbox`, categories open `#category/...`, and queries use encoded search URLs.

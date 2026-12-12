@@ -195,6 +195,16 @@ struct SettingsView: View {
                 }
                 rowDivider
                 SettingsRow(
+                    title: T("Show app icon", "Показывать иконку приложения"),
+                    subtitle: T("Hide the envelope when the feed icons are enough.", "Скрыть конверт, если хватает иконок лент.")
+                ) {
+                    Toggle("", isOn: $settings.showAppIcon)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
+                rowDivider
+                SettingsRow(
                     title: T("Show feed names", "Показывать названия лент"),
                     subtitle: T("For example, “Important 2 · Inbox 12”.", "Например, «Важные 2 · Входящие 12».")
                 ) {
@@ -342,6 +352,13 @@ struct SettingsView: View {
                             onMoveDown: { settings.moveWatch(id: watch.id, by: 1) },
                             onDelete: { settings.removeWatch(id: watch.id) }
                         )
+                        .dropDestination(for: String.self) { items, _ in
+                            guard let raw = items.first, let draggedID = UUID(uuidString: raw) else {
+                                return false
+                            }
+                            settings.moveWatch(id: draggedID, to: watch.id)
+                            return true
+                        }
                         if watch.id != settings.watches.last?.id {
                             rowDivider
                         }
@@ -358,8 +375,8 @@ struct SettingsView: View {
             }
 
             Text(T(
-                "The Menu bar toggle controls the number in the menu bar; every feed stays in the panel. The first feed is the default, and the list order sets the order of numbers. Gmail lists and labels use exact unread metadata; queries stop at 1,000.",
-                "Переключатель «В меню» управляет числом в строке меню; все ленты остаются в панели. Первая лента — основная, порядок списка задаёт порядок чисел. Списки и метки используют точные данные Gmail; запросы останавливаются на 1 000."
+                "The Menu bar toggle controls the number in the menu bar; every feed stays in the panel. The first feed is the default, and the list order sets the order of numbers. Drag the handle or use the arrows to reorder. Gmail lists and labels use exact unread metadata; queries stop at 1,000.",
+                "Переключатель «В меню» управляет числом в строке меню; все ленты остаются в панели. Первая лента — основная, порядок списка задаёт порядок чисел. Перетаскивайте за ручку или используйте стрелки. Списки и метки используют точные данные Gmail; запросы останавливаются на 1 000."
             ))
             .font(.system(size: 9.5))
             .foregroundStyle(.tertiary)
@@ -615,7 +632,15 @@ private struct FeedRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.tertiary)
+                .frame(width: 12, height: 22)
+                .contentShape(Rectangle())
+                .draggable(watch.id.uuidString)
+                .help(T("Drag to reorder", "Перетащите, чтобы изменить порядок"))
+
             Image(systemName: watch.symbol)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.secondary)

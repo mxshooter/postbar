@@ -101,10 +101,14 @@ final class StatusItemController: NSObject {
         let title = showsCounts ? menuBarTitle(visible: visible) : NSAttributedString(string: "")
         button.attributedTitle = title
 
-        let needsIcon = settings.menuBarStyle != .countsOnly || title.length == 0
+        let needsIcon = (settings.showAppIcon && settings.menuBarStyle != .countsOnly) || title.length == 0
         if needsIcon {
-            let symbol = hasUnread ? "envelope.fill" : "envelope"
-            let configuration = NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
+            let useAppIcon = settings.showAppIcon
+            let symbol = useAppIcon ? (hasUnread ? "envelope.fill" : "envelope") : "circle.fill"
+            let configuration = NSImage.SymbolConfiguration(
+                pointSize: useAppIcon ? 12.5 : 5,
+                weight: .medium
+            )
             let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Postbar")?
                 .withSymbolConfiguration(configuration)
             image?.isTemplate = true
@@ -139,7 +143,7 @@ final class StatusItemController: NSObject {
 
         for (index, item) in visible.enumerated() {
             if index > 0 {
-                title.append(NSAttributedString(string: "  ·  ", attributes: separatorAttributes))
+                title.append(NSAttributedString(string: " · ", attributes: separatorAttributes))
             }
             if settings.menuBarStyle != .countsOnly, let icon = feedIconAttachment(symbol: item.watch.symbol) {
                 title.append(icon)

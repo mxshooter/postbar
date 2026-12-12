@@ -255,6 +255,25 @@ final class LoopbackServerTests: XCTestCase {
 
 final class SettingsTests: XCTestCase {
     @MainActor
+    func testMovesFeedToDropTarget() {
+        let suiteName = "postbar.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(store: defaults, preview: true)
+        let first = Watch(title: "A", source: .query, value: "a")
+        let second = Watch(title: "B", source: .query, value: "b")
+        let third = Watch(title: "C", source: .query, value: "c")
+        settings.watches = [first, second, third]
+
+        settings.moveWatch(id: third.id, to: first.id)
+        XCTAssertEqual(settings.watches.map(\.title), ["C", "A", "B"])
+
+        settings.moveWatch(id: first.id, to: third.id)
+        XCTAssertEqual(settings.watches.map(\.title), ["A", "C", "B"])
+    }
+
+    @MainActor
     func testSeedsImportantOnce() {
         let suiteName = "postbar.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

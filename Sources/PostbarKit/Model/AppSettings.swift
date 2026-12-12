@@ -56,6 +56,9 @@ final class AppSettings: ObservableObject {
     @Published var menuBarShowsNames: Bool {
         didSet { save(menuBarShowsNames, forKey: Keys.menuBarShowsNames) }
     }
+    @Published var showAppIcon: Bool {
+        didSet { save(showAppIcon, forKey: Keys.showAppIcon) }
+    }
     @Published var hideZeroCounts: Bool {
         didSet { save(hideZeroCounts, forKey: Keys.hideZeroCounts) }
     }
@@ -77,6 +80,7 @@ final class AppSettings: ObservableObject {
         static let refreshInterval = "refreshInterval"
         static let menuBarStyle = "menuBarStyle"
         static let menuBarShowsNames = "menuBarShowsNames"
+        static let showAppIcon = "showAppIcon"
         static let hideZeroCounts = "hideZeroCounts"
         static let showRecentMessages = "showRecentMessages"
         static let hotkeyEnabled = "hotkeyEnabled"
@@ -99,6 +103,7 @@ final class AppSettings: ObservableObject {
         refreshInterval = RefreshInterval(rawValue: interval) ?? .oneMinute
         menuBarStyle = MenuBarStyle(rawValue: store.string(forKey: Keys.menuBarStyle) ?? "") ?? .iconAndCounts
         menuBarShowsNames = store.object(forKey: Keys.menuBarShowsNames) as? Bool ?? false
+        showAppIcon = store.object(forKey: Keys.showAppIcon) as? Bool ?? true
         hideZeroCounts = store.object(forKey: Keys.hideZeroCounts) as? Bool ?? true
         showRecentMessages = store.object(forKey: Keys.showRecentMessages) as? Bool ?? true
         hotkeyEnabled = store.object(forKey: Keys.hotkeyEnabled) as? Bool ?? false
@@ -122,6 +127,14 @@ final class AppSettings: ObservableObject {
         let target = index + delta
         guard watches.indices.contains(target) else { return }
         watches.swapAt(index, target)
+    }
+
+    func moveWatch(id: UUID, to targetID: UUID) {
+        guard id != targetID,
+              let source = watches.firstIndex(where: { $0.id == id }),
+              let target = watches.firstIndex(where: { $0.id == targetID }) else { return }
+        let item = watches.remove(at: source)
+        watches.insert(item, at: min(target, watches.count))
     }
 
     func updateLabelNames(from labels: [GmailLabel]) {

@@ -25,8 +25,8 @@ The existing open-source options are good inspiration, but they either own the w
 - Feeds for any Gmail search query, such as `is:unread from:example.com`.
 - Per-feed **Menu bar** checkbox; all feeds stay visible in the panel.
 - The first feed is the default and defines the primary count. Feed order defines the order of numbers in the menu bar.
-- Menu bar styles: icon + numbers, numbers only, icon only; optional feed names; optional hiding of zero values. Each number is prefixed with its feed icon, and large counts are shown as real numbers.
-- Panel with feed cards and the six latest unread inbox headers (sender, subject, time). Click opens Gmail.
+- Menu bar styles: icon + numbers, numbers only, icon only; optional feed names; optional hiding of zero values; optional hiding of the main app icon. Each number is prefixed with its feed icon, and large counts are shown as real numbers.
+- Panel with feed cards and the six latest unread messages of the selected feed (sender, subject, time). Click a message to open it in Gmail.
 - Refresh every 30 seconds to 15 minutes; refresh when the panel opens and after sleep.
 - Launch at login.
 - Global shortcut `⌃⌥M` to open the panel (optional).
@@ -66,7 +66,7 @@ More details: [SECURITY.md](SECURITY.md).
 
 ### Download
 
-The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.3-macos-arm64.zip`).
+The [latest release](https://github.com/mxshooter/postbar/releases/latest) includes an Apple Silicon build for macOS 14+ (`Postbar-1.1.4-macos-arm64.zip`).
 
 The published build is **ad-hoc signed and not notarized**. If macOS blocks the first launch, right-click `Postbar.app` in Finder and choose **Open**, or allow it in **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper globally.
 
@@ -118,7 +118,7 @@ Manage feeds in **Settings → General → Feeds**:
 - add a feed and choose a Gmail list, a label, or a search query,
 - choose an SF Symbol,
 - check **Menu bar** for each feed whose number should appear in the menu bar,
-- reorder with the arrows.
+- reorder by dragging the handle or with the arrows.
 
 The feed title is prefilled from the selected Gmail list or label, then stays editable.
 
@@ -152,7 +152,7 @@ The code has no third-party dependencies. To add a new feed source, extend `Watc
 ## Development
 
 ```bash
-make test        # swift test (30 tests)
+make test        # swift test (31 tests)
 make app         # release app bundle in releases/
 make run         # build and open
 make snapshots   # render docs/screenshots from fixtures
